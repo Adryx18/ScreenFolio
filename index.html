@@ -126,10 +126,12 @@ service cloud.firestore {
 <script type="module">
 /* ===== 1. PASTE YOUR FIREBASE CONFIG HERE ===== */
 const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  appId: ""
+  apiKey: "AIzaSyAghF5OMoQccaDoshhXPPHUZPnUlcJlx3E",
+  authDomain: "screenfolio.firebaseapp.com",
+  projectId: "screenfolio",
+  storageBucket: "screenfolio.firebasestorage.app",
+  messagingSenderId: "317887114109",
+  appId: "1:317887114109:web:0549d8cb45e4273dfd3a14"
 };
 /* ===== 2. Set to false before public launch to remove Test Mode ===== */
 const ALLOW_TEST_MODE = true;
@@ -592,6 +594,17 @@ const auth0=A.auth;A.auth=async()=>{if(config()||tab!=="in"||!ALLOW_TEST_MODE)re
   const e=$("#err"),email=$("#em").value.trim().toLowerCase(),pw=$("#pw").value;e.textContent="Checking...";
   if(email!==OWNER||await fingerprint(pw)!==TEST_HASH)return e.textContent="Wrong email or password.";
   ss.set("sf_pin","1");$("#dlg").close();startTest();location.hash="dashboard"};
+/* Sign-in with readable errors shown inside the dialog */
+const AUTH_HELP={"auth/unauthorized-domain":"This web address is not authorized. Add it in Firebase under Authentication, Settings, Authorized domains.",
+  "auth/operation-not-allowed":"This sign-in method is turned off in Firebase Authentication.",
+  "auth/operation-not-supported-in-this-environment":"Google sign-in needs the online version of the site, not a file opened from your computer.",
+  "auth/popup-blocked":"Your browser blocked the Google window. Allow pop-ups and try again.",
+  "auth/popup-closed-by-user":"The Google window closed before sign-in finished.",
+  "auth/invalid-credential":"Wrong email or password. If you joined with Google, use Continue with Google.",
+  "auth/email-already-in-use":"That email already has an account. Use Sign In."};
+const say=x=>{const m=AUTH_HELP[x.code]||x.code||x.message,e=$("#err");e?e.textContent=m:toast(m)};
+A.google=async()=>{try{needFb();const p=new F.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});await F.signInWithPopup(F.auth,p);$("#dlg").close();toast("Signed in")}catch(x){say(x)}};
+const auth1=A.auth;A.auth=async()=>{await auth1();const e=$("#err");if(e&&AUTH_HELP[e.textContent])e.textContent=AUTH_HELP[e.textContent]};
 view=shared?"dashboard":location.hash.slice(1)||"dashboard";
 boot();
 </script>
