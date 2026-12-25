@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Screenfolio: movies, reviews and tier lists</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f5;--card:#fff;--ink:#14201f;--mute:#5c6b6a;--line:#d8dfde;--acc:#7b0cff}
+.dark{--bg:#07100f;--card:#111d1c;--ink:#f4f7f7;--mute:#93a5a3;--line:#233433}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,system-ui,sans-serif}
+h1,h2,h3,nav,button,.btn{font-family:Montserrat,sans-serif}
+nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 4vw;position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:5}
+nav a{color:var(--ink);text-decoration:none;text-transform:uppercase;font-size:12px;font-weight:700}nav a.on{color:var(--acc)}
+.sp{flex:1}button,.btn{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 14px;font-weight:700;font-size:12px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+input,select,textarea{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;max-width:100%}
+.hero{min-height:420px;display:flex;flex-direction:column;justify-content:center;padding:40px 6vw;color:#fff;position:relative;isolation:isolate;overflow:hidden;background:#0c2422}
+.hero>img{position:absolute;right:0;top:0;width:60%;height:100%;object-fit:cover;z-index:-2;opacity:.75}
+.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0c2422 38%,#0000),linear-gradient(0deg,var(--bg),#0000 35%)}
+.hero h1{font-size:clamp(30px,5vw,56px);line-height:1.05;text-transform:uppercase;max-width:600px;margin:0}
+main{padding:0 4vw 60px}h2{font-size:17px;text-transform:uppercase;margin:28px 0 8px}
+.row{display:flex;gap:18px;overflow-x:auto;padding:8px 2px}.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.pc{flex:0 0 150px;position:relative;cursor:pointer;transition:transform .2s}.pc:hover{transform:translateY(-6px) scale(1.03)}
+.poster{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:linear-gradient(160deg,#24524e,#3b176b);display:grid;place-items:center;color:#fff;text-align:center;font:800 16px Montserrat;padding:0;overflow:hidden}
+.badge{position:absolute;top:6px;right:6px;background:#000c;color:#ffd34d;border-radius:6px;padding:2px 6px;font-size:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(540px,94vw);backdrop-filter:blur(12px)}dialog::backdrop{background:#000a;backdrop-filter:blur(6px)}
+dialog input,dialog select,dialog textarea{width:100%;margin:4px 0}
+.stars button{border:0;background:none;font-size:30px;color:#e8a800;padding:2px}
+.tier{display:flex;border:1px solid var(--line);border-radius:10px;margin:8px 0;overflow:hidden;background:var(--card)}
+.lab{width:110px;flex:none;padding:6px;display:flex;flex-direction:column;gap:4px;justify-content:center}.lab input{width:100%;padding:4px}
+.drop{flex:1;min-height:110px;display:flex;flex-wrap:wrap;gap:6px;padding:6px}.drop>div{width:65px;cursor:grab}.drop .poster{font-size:10px}.sel{outline:3px solid var(--acc)}
+table{width:100%;border-collapse:collapse}td{border-bottom:1px solid var(--line);padding:7px}.scroll{overflow-x:auto}
+#toast{position:fixed;bottom:20px;left:50%;translate:-50%;background:#111;color:#fff;padding:10px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:.3s;z-index:9}#toast.on{opacity:1}
+#banner{background:#ffc83d;color:#111;text-align:center;padding:6px;font-weight:700}
+.sk{height:220px;border-radius:8px;background:var(--line);animation:p 1s infinite alternate;flex:0 0 150px}@keyframes p{to{opacity:.4}}
+pre{overflow:auto;background:var(--bg);padding:12px;border-radius:8px;font-size:12px}
+@media(max-width:600px){.hero>img{width:100%;opacity:.35}.lab{width:85px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}svg.i.f{fill:currentColor}
+.brand{font:800 14px Montserrat;letter-spacing:.3em;color:var(--ink)}.brand svg{color:var(--acc);width:24px;height:24px;margin-right:8px;vertical-align:-7px}.links{display:flex;gap:16px}
+.links a{position:relative}.links a.on:after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:var(--acc);animation:ul .3s}@keyframes ul{from{transform:scaleX(0)}}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#8a9594;margin:0 5px}.dot.live{background:#22a565}.dot.wait{background:#e5a100;animation:p .6s infinite alternate}.dot.err{background:#d93636}
+.row{scroll-snap-type:x mandatory}.pc{scroll-snap-align:start;transition:transform .35s cubic-bezier(.3,1.6,.5,1),filter .3s}.pc:hover{filter:drop-shadow(0 0 14px #7b0cff99)}.bm{position:absolute;top:6px;left:6px;padding:4px 6px}
+.anim .pc{animation:up .45s backwards}.anim .pc:nth-child(2){animation-delay:.06s}.anim .pc:nth-child(3){animation-delay:.12s}.anim .pc:nth-child(n+4){animation-delay:.18s}@keyframes up{from{opacity:0;translate:0 18px}}
+dialog[open]{animation:zoom .25s}@keyframes zoom{from{opacity:0;scale:.94}}#toast{transform:translateY(15px)}#toast.on{transform:none}
+.stars button{position:relative;width:38px;height:38px;color:#e8a800}.stars span{position:absolute;left:0;top:0;overflow:hidden;transition:width .2s}.stars svg.i{width:32px;height:32px}
+.spoil{filter:blur(6px);cursor:pointer;user-select:none}.spoil.show{filter:none;user-select:auto}.meter{height:8px;background:var(--acc);border-radius:9px;min-width:2px}
+.menu{position:relative}.menu summary{cursor:pointer;list-style:none}.menu div{position:absolute;right:0;top:36px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:6px;width:150px}
+#intro{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;background:radial-gradient(circle,#24104a,#05080a 65%);color:#fff;animation:out .5s 1.7s forwards}
+#intro svg{width:90px;height:90px;fill:none;stroke:#a46bff;stroke-width:1.5;stroke-dasharray:100;animation:draw 1.1s backwards}#intro b{font:800 clamp(20px,6vw,40px) Montserrat;animation:wide 1.2s .4s backwards;letter-spacing:.35em}#intro button{position:absolute;right:20px;bottom:20px}
+@keyframes draw{from{stroke-dashoffset:100}}@keyframes wide{from{opacity:0;letter-spacing:0}}@keyframes out{to{opacity:0;scale:1.15;visibility:hidden}}
+@media(max-width:600px){body{padding-bottom:70px}.links{position:fixed;bottom:0;left:0;right:0;justify-content:space-around;gap:0;background:var(--card);border-top:1px solid var(--line);padding:8px 0}.links a{display:grid;justify-items:center;font-size:9px;min-width:48px}
+.grid{grid-template-columns:repeat(2,1fr)}button{min-height:40px}dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:20px 20px 0 0}#toast{bottom:80px}}
+body{background:radial-gradient(60vw 50vh at 85% 0,#7b0cff2e,transparent),var(--bg) fixed}
+:root{--glass:#ffffffa8;--edge:#00000014}.dark{--glass:#14201f8c;--edge:#ffffff1f}
+.box,.tier,.menu div,dialog,.links a.btn{background:var(--glass);border-color:var(--edge);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 14px 40px #0003}
+nav{background:none}nav:before{content:"";position:absolute;inset:0;z-index:-1;background:var(--glass);backdrop-filter:blur(18px) saturate(160%)}
+.hero{margin:14px 3vw;border-radius:24px;border:1px solid var(--edge);box-shadow:0 30px 70px #0006}
+.glow{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(90px);opacity:.22;z-index:-1;pointer-events:none}
+.pc .poster{position:relative}.pc:after{content:"";position:absolute;inset:0 0 22px;border-radius:8px;background:linear-gradient(115deg,#0000 40%,#fff5 50%,#0000 60%) 150% 0/250% 100% no-repeat;pointer-events:none;transition:background-position .6s}.pc:hover:after{background-position:-50% 0}
+.compact .grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}.ann{margin:10px 4vw;text-align:center}.ann.Info{border-color:#3b82f6}.ann.Update{border-color:#7b0cff}.ann.Warning{border-color:#e5a100}
+.av{width:64px;height:64px;border-radius:50%;object-fit:cover}.ban{width:100%;height:160px;object-fit:cover;border-radius:12px}
+@media(max-width:600px){.links{background:var(--glass);backdrop-filter:blur(18px);border:1px solid var(--edge);border-radius:22px;left:8px;right:8px;bottom:8px}}
+html{scroll-behavior:smooth}body{overflow-x:clip}
+.pc{flex-basis:225px}.grid{grid-template-columns:repeat(auto-fill,minmax(195px,1fr))}.pc .poster{aspect-ratio:2/3}
+@media(max-width:1024px){.pc,.sk{flex-basis:185px}.grid{grid-template-columns:repeat(auto-fill,minmax(175px,1fr))}}
+dialog.wide{width:min(980px,96vw);max-width:980px;max-height:90vh;padding:0;overflow:hidden}
+.split{display:grid;grid-template-columns:minmax(280px,42%) 1fr;height:90vh}.split .left{padding:16px;min-height:0}.split .left .poster{width:100%;height:100%;object-fit:cover;border-radius:14px;box-shadow:inset 0 -80px 60px #0008}.split .right{overflow-y:auto;padding:16px;min-height:0}
+@media(max-width:600px){.pc,.sk{flex-basis:160px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}dialog.wide{width:100%;max-width:100%}.split{display:block;height:auto;max-height:85vh;overflow-y:auto}.split .left{width:150px;margin:auto}.split .left .poster{height:auto}.split .right{overflow:visible}
+.links{bottom:calc(8px + env(safe-area-inset-bottom))}body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}}
+@media(pointer:coarse){button,.btn,.links a,summary,input:not([type=checkbox]),select{min-height:44px;min-width:44px}}
+#top{position:fixed;right:16px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:6;width:46px;height:46px;border-radius:50%;background:var(--glass);backdrop-filter:blur(18px)}
+.mono{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;color:#fff;font:700 12px Montserrat;border:2px solid #ffffff80;vertical-align:middle;margin-right:6px}.mono.big{width:72px;height:72px;font-size:24px}
+.fade{animation:fd .35s}@keyframes fd{from{opacity:0}}.stars button:active svg,button[data-a=like]:active,.pulse{animation:pop .4s}@keyframes pop{50%{scale:1.3}}
+.row>p,.grid>p{animation:bob 2.5s ease-in-out infinite alternate}@keyframes bob{to{translate:0 -6px}}
+.tabs{display:flex;gap:6px}.tabs button.on{background:var(--acc);color:#fff}
+.pin{display:flex;gap:8px;justify-content:center}.pin input{width:44px!important;text-align:center;font-size:22px}.shake{animation:sh .35s}@keyframes sh{25%{translate:-10px}75%{translate:10px}}
+.marq{overflow:hidden;margin:14px 0}.marq div{display:flex;gap:18px;width:max-content;animation:mq 30s linear infinite}.marq:hover div{animation-play-state:paused}@keyframes mq{to{transform:translateX(calc(-50% - 9px))}}
+.hero{transition:opacity .4s}iframe,video.tr{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
+@media(prefers-reduced-motion:reduce){.marq{overflow-x:auto}}
+#nav>[data-a=back]{position:fixed;left:16px;bottom:16px;z-index:6;box-shadow:0 8px 24px #0005;background:var(--card)}
+dialog [data-a=back]{position:sticky;bottom:8px;display:block;margin-top:12px;z-index:2;background:var(--card);box-shadow:0 6px 18px #0005}
+body{padding-bottom:80px}@media(max-width:600px){#nav>[data-a=back]{bottom:calc(92px + env(safe-area-inset-bottom))}body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}}
+.fade{animation:route .5s cubic-bezier(.2,.8,.2,1)}@keyframes route{from{opacity:0;translate:0 24px}}
+.hero h1,.hero p,.hero .bar{animation:route .7s cubic-bezier(.2,.8,.2,1) backwards}.hero p{animation-delay:.1s}.hero .bar{animation-delay:.2s}
+button,.btn{transition:transform .25s cubic-bezier(.3,1.8,.5,1),filter .2s}button:hover,.btn:hover{transform:translateY(-2px);filter:brightness(1.12)}button:active,.btn:active{transform:scale(.94)}
+@media(max-width:600px){dialog[open]{animation:sheet .4s cubic-bezier(.2,.8,.2,1)}@keyframes sheet{from{translate:0 100%}}}
+</style>
+</head>
+<body>
+<div id="intro"><svg viewBox="0 0 24 24"><path pathLength="100" d="M4 3h16v18H4zM8 3v18M16 3v18M10.5 9l4 3-4 3z"/></svg><b>SCREENFOLIO</b><button onclick="this.parentNode.remove()">Skip</button></div>
+<script>(()=>{const i=document.getElementById("intro");let seen;try{if(localStorage.rs_noIntro==="true")seen=1;seen=seen||sessionStorage.sf_intro;sessionStorage.sf_intro=1}catch{}if(seen||matchMedia("(prefers-reduced-motion: reduce)").matches)i.remove();else setTimeout(()=>i.remove(),2200)})()</script>
+<div id="banner" hidden>TEST MODE — Local Preview Only <button data-a="exit">Exit test mode</button></div>
+<nav id="nav"></nav><div id="app"></div><dialog id="dlg"></dialog><div id="toast" role="status"></div>
+
+<!-- FIRESTORE RULES: paste into Firebase Console > Firestore > Rules -->
+<script type="text/plain" id="rules">rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner() { return signedIn() && request.auth.token.email == 'jamesadrianfernandez18@gmail.com'
+      && request.auth.token.email_verified == true; }
+    function creating() { return signedIn() && request.resource.data.userId == request.auth.uid; }
+    function mine() { return signedIn() && resource.data.userId == request.auth.uid; }
+    function on(f) { let p = /databases/$(db)/documents/site/config;
+      return !exists(p) || get(p).data.get(f, false) != true; }
+    function allowed(col) { return on('maintenance')
+      && (col != 'movies' || on('noUploads')) && (col != 'comments' || on('noComments')) && (col != 'users' || on('noSignup'))
+      && (col != 'tierLists' || request.resource.data.public != true || on('noShare')); }
+    function keeps() { return mine() && request.resource.data.userId == resource.data.userId; }
+    match /{col}/{id} {
+      allow get: if resource == null && signedIn();
+      allow read: if owner() || (col in ['comments','likes','site'])
+        || (col in ['users','movies','tierLists'] && (resource.data.public == true || mine()));
+      allow create: if owner() || (col in ['users','movies','comments','likes','tierLists','health'] && creating() && allowed(col));
+      allow update: if owner() || (col in ['users','movies','comments','likes','tierLists','health'] && keeps()
+        && on('maintenance') && (col != 'tierLists' || request.resource.data.public != true || on('noShare')));
+      allow delete: if owner() || mine();
+    }
+    match /health/{id} { allow read: if signedIn() && request.auth.uid == id; }
+  }
+}</script>
+
+<script type="module">
+/* ===== 1. PASTE YOUR FIREBASE CONFIG HERE ===== */
+const firebaseConfig = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  appId: ""
+};
+/* ===== 2. Set to false before public launch to remove Test Mode ===== */
+const ALLOW_TEST_MODE = true;
+const OWNER = "jamesadrianfernandez18@gmail.com";
+
+const COLS = ["users","movies","comments","likes","tierLists","site"];
+const $ = s => document.querySelector(s);
+const store = { get(k,d){try{return JSON.parse(localStorage.getItem("rs_"+k))??d}catch{return d}},
+  set(k,v){try{localStorage.setItem("rs_"+k,JSON.stringify(v))}catch{toast("Browser storage is full. Download a backup.")}} };
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const img = u => /^(https?:\/\/|data:image\/(jpeg|png|webp);)/i.test(u||"") ? esc(u) : "";
+const color = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#777777";
+const P={dashboard:"M3 11l9-8 9 8v10H3z",movies:"M4 3h16v18H4zM8 3v18M16 3v18",tiers:"M3 6h18M3 12h13M3 18h8",community:"M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 4a4 4 0 010 7M18 15c3 1 4 3 4 6",profile:"M12 12a5 5 0 100-10 5 5 0 000 10zM4 22c0-9 16-9 16 0",owner:"M12 2l9 4c0 8-4 13-9 16-5-3-9-8-9-16z",star:"M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.7l-6.3 3.8 1.6-7.2L2 9.6 9 9z",search:"M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4-4",moon:"M21 13A9 9 0 1111 3a7 7 0 0010 10z",sun:"M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M5 19l1-1M18 6l1-1",heart:"M12 21C-4 11 5-1 12 7c7-8 16 4 0 14z",x:"M6 6l12 12M18 6L6 18",up:"M12 19V5M5 12l7-7 7 7",down:"M12 5v14M5 12l7 7 7-7",plus:"M12 5v14M5 12h14",mark:"M6 3h12v18l-6-4-6 4z"};
+const ic=(n,c="")=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const starRow=r=>[1,2,3,4,5].map(n=>`<span style="position:relative;display:inline-block">${ic("star")}<span style="position:absolute;left:0;top:0;overflow:hidden;width:${Math.max(0,Math.min(1,r-n+1))*100}%">${ic("star","f")}</span></span>`).join("");
+const spoil=t=>esc(t).replace(/\|\|([\s\S]+?)\|\|/g,'<span class="spoil" tabindex="0" title="Spoiler: select to reveal">$1</span>');
+const uid = () => crypto.randomUUID();
+let DB = empty(), me = null, test = false, F = null, subs = [], parts = {};
+let status = ["test","Test / Local"], view = "dashboard", tierId = null, picked = null, loading = false, q = {s:"",g:"",r:"",u:""}, adminTab="data";
+function empty(){return Object.fromEntries(COLS.map(c=>[c,[]]))}
+const isOwner = () => test || (me?.email===OWNER && me.verified);
+const mine = c => DB[c].filter(x=>x.userId===me?.uid);
+const name = id => DB.users.find(u=>u.userId===id)?.name || "Someone";
+function toast(m){const t=$("#toast");t.textContent=m;t.className="on";clearTimeout(t.h);t.h=setTimeout(()=>t.className="",3500)}
+function setStatus(k,m){status=[k,m];renderNav()}
+const fail = e => { setStatus("err",e.code||e.message); toast(e.code||e.message) };
+
+/* ---------- Firebase ---------- */
+const config = () => firebaseConfig.apiKey ? firebaseConfig : store.get("config",null);
+async function boot(){
+  const cfg=config(); if(!cfg){render();return}
+  setStatus("wait","Connecting..."); loading=true; render();
+  try{
+    const base="https://www.gstatic.com/firebasejs/10.12.2/firebase-";
+    const [A,U,S]=await Promise.all(["app","auth","firestore"].map(n=>import(base+n+".js")));
+    const app=A.initializeApp(cfg);
+    F={...U,...S,auth:U.getAuth(app),db:S.getFirestore(app)};
+    F.onAuthStateChanged(F.auth,async u=>{
+      if(test)return;
+      me=u&&{uid:u.uid,email:u.email,verified:u.emailVerified,name:u.displayName||u.email.split("@")[0],photo:u.photoURL||""};
+      listen();
+      if(me) try{ const r=F.doc(F.db,"users",me.uid);
+        if(!(await F.getDoc(r)).exists()) await F.setDoc(r,{id:me.uid,userId:me.uid,name:me.name,bio:"",photo:me.photo,public:true});
+      }catch(e){fail(e)}
+    });
+  }catch(e){loading=false;fail(e);render()}
+}
+function listen(){
+  subs.forEach(f=>f()); subs=[]; parts={}; DB=empty();
+  if(!F||test)return;
+  COLS.forEach(c=>{
+    const ref=F.collection(F.db,c);
+    let qs=[ref];
+    if(!isOwner()&&["movies","tierLists","users"].includes(c)){
+      qs=[F.query(ref,F.where("public","==",true))];
+      if(me)qs.push(F.query(ref,F.where("userId","==",me.uid)));
+    }
+    qs.forEach((query,i)=>subs.push(F.onSnapshot(query,{includeMetadataChanges:true},snap=>{
+      parts[c+i]=snap.docs.map(d=>({...d.data(),id:d.id}));
+      DB[c]=[...new Map(qs.flatMap((_,j)=>parts[c+j]||[]).map(x=>[x.id,x])).values()];
+      loading=false;
+      status=!navigator.onLine?["err","Network offline"]:snap.metadata.fromCache||snap.metadata.hasPendingWrites?["wait","Connecting..."]:["live","Live"];
+      if(!snap.metadata.hasPendingWrites)backup();
+      render();
+    },fail)));
+  });
+}
+async function save(c,o){
+  if(test){const i=DB[c].findIndex(x=>x.id===o.id);i<0?DB[c].push(o):DB[c][i]=o;persist();return}
+  if(!me)throw Error("Please sign in first");
+  setStatus("wait","Syncing...");
+  await F.setDoc(F.doc(F.db,c,o.id),o); setStatus("live","Live");
+}
+async function remove(c,id){
+  if(test){DB[c]=DB[c].filter(x=>x.id!==id);persist();return}
+  await F.deleteDoc(F.doc(F.db,c,id));
+}
+function persist(){store.set("demo",DB);backup();render()}
+async function testConnection(){
+  if(!F||!me||test)throw Error(!F?"Add your config, then reload":"Exit test mode and sign in first");
+  setStatus("wait","Testing...");
+  const r=F.doc(F.db,"health",me.uid);
+  await F.setDoc(r,{userId:me.uid,at:Date.now()}); await F.getDocFromServer(r);
+  setStatus("live","Live"); toast("Read and write both work");
+}
+
+/* ---------- Backup ---------- */
+const snapshot = data => ({app:"screenfolio",at:new Date().toISOString(),...data,reviews:data.movies.filter(m=>m.review)});
+let lastAuto=0;
+function backup(force){
+  if(!force&&(!store.get("auto",true)||Date.now()-lastAuto<store.get("mins",0)*60000))return;
+  lastAuto=Date.now(); store.set("backup",snapshot(DB));
+}
+setInterval(()=>backup(),60000);
+function download(data,file){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download=file;a.click();URL.revokeObjectURL(a.href);
+}
+async function restore(file){
+  const d=JSON.parse(await file.text());d.site||=[];
+  if(!COLS.every(c=>Array.isArray(d[c])&&d[c].every(x=>typeof x.id==="string"&&/^[\w-]+$/.test(x.id))))throw Error("That is not a valid backup file");
+  if(!confirm("Restore this backup? Records with the same ID will be overwritten."))return;
+  if(test){COLS.forEach(c=>DB[c]=d[c]);persist()}
+  else for(const c of COLS)for(const x of d[c])await save(c,x);
+  toast("Backup restored");
+}
+
+/* ---------- Test mode ---------- */
+function startTest(){
+  subs.forEach(f=>f());subs=[];test=true;loading=false;
+  me={uid:"demo",email:OWNER,name:"Owner (Test)",photo:""};
+  DB=store.get("demo",null);if(DB)DB.site||=[];
+  if(!DB){DB=empty();DB.users=[{id:"demo",userId:"demo",name:"Owner (Test)",bio:"Sample profile",photo:""}];
+    DB.movies=[["The Lantern Keeper",2021,"Fantasy",5,"Top Movie"],["Midnight Jeepney",2023,"Drama",4,"Watched"],["Paper Satellites",2019,"Sci-Fi",4,"Favorite"],["Low Tide",2024,"Thriller",0,"Watchlist"]]
+     .map(([title,year,genre,rating,st])=>({id:uid(),userId:"demo",title,year,genre,rating,status:st,notes:"",date:"",review:rating?"A sample review.":"",poster:"",public:true}))}
+  status=["test","Test / Local"];$("#banner").hidden=false;persist();
+}
+
+/* ---------- Views ---------- */
+const poster = m => img(m.poster)?`<img class="poster" loading="lazy" alt="${esc(m.title)}" src="${img(m.poster)}">`:`<div class="poster">${esc(m.title)}</div>`;
+const card = m => `<div class="pc" tabindex="0" data-a="open" data-id="${esc(m.id)}">${poster(m)}<span class="badge">${ic("star","f")} ${+m.rating||"–"}</span>${m.userId!==me?.uid?`<button class="bm" data-a="mark" data-id="${esc(m.id)}" aria-label="Add to watchlist">${ic("mark")}</button>`:""}<small>${esc(m.title)}</small></div>`;
+const shelf = (t,l,cls="row") => `<h2>${t}</h2><div class="${cls}">${loading?'<div class="sk"></div>'.repeat(5):l.map(card).join("")||'<p>Nothing here yet. Use "Add movie" to start this shelf.</p>'}</div>`;
+const opts = (l,v,all) => (all?`<option value="">${all}</option>`:"")+l.map(x=>`<option ${x==v?"selected":""}>${esc(x)}</option>`).join("");
+function renderNav(){
+  const tabs=[["dashboard","Dashboard"],["movies","My Movies"],["tiers","Tier Lists"],["community","Community"],["profile","Profile"]];
+  if(isOwner())tabs.push(["owner","Owner Panel"]);
+    const dark=document.documentElement.classList.contains("dark");
+  $("#nav").innerHTML=`<span class="brand">${ic("movies")}SCREENFOLIO</span><span class="links">${tabs.map(([k,t])=>`<a href="#${k}" class="${view===k?"on":""}">${ic(k)} ${t}</a>`).join("")}</span><span class="sp"></span><small><i class="dot ${status[0]}"></i>${esc(status[1])}</small>${status[0]==="err"?'<button data-a="retry">Retry Sync</button>':""}<button data-a="search" aria-label="Search">${ic("search")}</button><button data-a="theme" aria-label="Light or dark mode">${ic(dark?"sun":"moon")}</button>${me?`<details class="menu"><summary aria-label="Account">${img(me.photo)?`<img src="${img(me.photo)}" width="32" height="32" style="border-radius:50%" alt="">`:ic("profile")}</summary><div><a class="btn" href="#profile">Profile</a><button data-a="logout">Sign out</button></div></details>`:'<button class="pri" data-a="login">Sign in</button>'}`;
+}
+function filtered(list){return list.filter(m=>(m.title+" "+name(m.userId)).toLowerCase().includes(q.s.toLowerCase())&&(!q.g||m.genre===q.g)&&(!q.r||m.rating>=+q.r)&&(!q.u||name(m.userId)===q.u))}
+const filters = list => `<div class="bar"><input id="s" data-q="s" placeholder="Search titles" value="${esc(q.s)}"><select id="g" data-q="g">${opts([...new Set(list.map(m=>m.genre).filter(Boolean))],q.g,"All genres")}</select><select id="r" data-q="r">${opts([1,2,3,4,5],q.r,"Any rating")}</select><select id="u" data-q="u">${opts([...new Set(list.map(m=>name(m.userId)))],q.u,"All creators")}</select></div>`;
+function tierView(){
+  const lists=mine("tierLists"), t=lists.find(x=>x.id===tierId)||lists[0]; tierId=t?.id;
+  const head=`<div class="bar"><button class="pri" data-a="newtier">New tier list</button>${t?`<select id="tsel">${lists.map(x=>`<option value="${esc(x.id)}" ${x===t?"selected":""}>${esc(x.name)}</option>`).join("")}</select>`:""}</div>`;
+  if(!t)return head+"<p>Create your first tier list, then drag your movies into it.</p>";
+  const used=new Set(t.rows.flatMap(r=>r.items));
+  const chip=id=>{const m=DB.movies.find(x=>x.id===id);return m?`<div draggable="true" data-a="pick" data-id="${esc(id)}" class="${picked===id?"sel":""}" title="${esc(m.title)}">${poster(m)}</div>`:""};
+  return head+`<div class="bar"><input id="tname" data-t="name" value="${esc(t.name)}" aria-label="List name"><label><input type="checkbox" data-t="public" ${t.public?"checked":""}> Public</label><button data-a="addrow">Add row</button><button data-a="deltier">Delete list</button></div><p>Drag a poster, or tap it and then tap a row.</p>`+
+  t.rows.map((r,i)=>`<div class="tier"><div class="lab" style="background:${color(r.color)}"><input id="l${i}" data-row="${i}" data-k="label" value="${esc(r.label)}"><input type="color" data-row="${i}" data-k="color" value="${color(r.color)}"><span><button data-a="up" data-i="${i}" aria-label="Move up">${ic("up")}</button><button data-a="down" data-i="${i}" aria-label="Move down">${ic("down")}</button><button data-a="delrow" data-i="${i}" aria-label="Delete row">${ic("x")}</button></span></div><div class="drop" data-a="place" data-i="${i}">${r.items.map(chip).join("")}</div></div>`).join("")+
+  `<h2>Unranked movies</h2><div class="tier"><div class="drop" data-a="place" data-i="-1">${mine("movies").filter(m=>!used.has(m.id)).map(m=>chip(m.id)).join("")}</div></div>`;
+}
+function ownerView(){
+  const tabs=`<div class="bar"><button data-a="atab" data-v="data">Overview and moderation</button><button data-a="atab" data-v="setup">Firebase Setup & Config</button></div>`;
+  if(adminTab==="setup")return tabs+`<div class="box"><ol><li>console.firebase.google.com → Add project.</li><li>Build → Authentication → enable Google and Email/Password.</li><li>Build → Firestore Database → Create (production mode).</li><li>Project settings → Your apps → Web (&lt;/&gt;) → copy firebaseConfig.</li><li>Publish the rules below.</li><li>Open index.html and replace this block near the top of the script:<pre>const firebaseConfig = {\n  apiKey: "...",   ← your values\n  authDomain: "...",\n  projectId: "...",\n  appId: "..."\n};</pre></li></ol><p>To try a config first (saved in this browser only; hardcode it before launch):</p><textarea id="cfg" rows="6" style="width:100%" placeholder="Paste firebaseConfig"></textarea><div class="bar"><button data-a="savecfg">Save and reload</button><button class="pri" data-a="testconn">Test Connection</button></div></div><pre>${esc($("#rules").textContent)}</pre>`;
+  const all=[...DB.movies,...DB.tierLists,...DB.comments];
+  return tabs+`<div class="box">Users ${DB.users.length} | Movies ${DB.movies.length} | Reviews ${DB.movies.filter(m=>m.review).length} | Comments ${DB.comments.length} | Tier lists ${DB.tierLists.length}</div><div class="box">Sync: ${esc(status[1])}. Last backup: ${esc(store.get("backup",{}).at?new Date(store.get("backup",{}).at).toLocaleString():"never")}<div class="bar"><button data-a="retry">Force resync</button><label><input type="checkbox" id="auto" ${store.get("auto",true)?"checked":""}> Auto-backup</label><label>Every <input id="mins" type="number" min="0" style="width:70px" value="${+store.get("mins",0)}"> min (0 = every change)</label><button class="pri" data-a="dl">Download Full Backup (.json)</button><label class="btn">Import / Restore<input id="imp" type="file" accept=".json" hidden></label></div></div><input id="as" data-q="a" placeholder="Search records" value="${esc(q.a||"")}"><div class="scroll"><table>${all.filter(x=>JSON.stringify([x.title,x.name,x.text,x.review,name(x.userId)]).toLowerCase().includes((q.a||"").toLowerCase())).map(x=>{const c=x.title?"movies":x.rows?"tierLists":"comments";return `<tr><td>${c}</td><td>${esc(x.title||x.name||x.text)}</td><td>${esc(name(x.userId))}</td><td><button data-a="edit" data-c="${c}" data-id="${esc(x.id)}">View / edit</button> <button data-a="del" data-c="${c}" data-id="${esc(x.id)}">Delete</button></td></tr>`}).join("")}</table></div>`;
+}
+function stats(m){
+  const count=a=>a.reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{}), seen=m.filter(x=>x.status!=="Watchlist");
+  const bars=(o)=>Object.entries(o).map(([k,v])=>`<small>${esc(k)} (${v})</small><div class="meter" style="width:${v/Math.max(...Object.values(o))*100}%"></div>`).join("")||"<p>No data yet.</p>";
+  const days=new Set(seen.map(x=>x.date)),key=d=>d.toLocaleDateString("en-CA");let d=new Date(),n=0;if(!days.has(key(d)))d.setDate(d.getDate()-1);while(days.has(key(d))){n++;d.setDate(d.getDate()-1)}
+  const badges=[[seen.length>=1,"First watch"],[seen.length>=10,"10 films"],[seen.length>=50,"50 films"],[m.filter(x=>x.review).length>=5,"Critic"],[n>=3,"3-day streak"]].filter(b=>b[0]);
+  return `<div class="box"><h3>Watch streak: ${n} day(s)</h3><h3>Genres</h3>${bars(count(seen.map(x=>x.genre||"Other")))}<h3>Ratings</h3>${bars(count(m.filter(x=>x.rating).map(x=>x.rating+" stars")))}<h3>Badges</h3>${badges.map(b=>`<span class="btn">${ic("star")} ${b[1]}</span> `).join("")||"Log a movie to earn your first."}</div>`;
+}
+function profileView(){
+  if(!me)return `<h2>Profile</h2><p>Sign in to get your own shelves.</p><button data-a="replay">Replay Intro</button>`;
+  const u=DB.users.find(x=>x.userId===me.uid)||{},m=mine("movies"),rated=m.filter(x=>x.rating);
+  return `<div class="box"><h2>${esc(u.name||me.name)}</h2><p>${esc(u.bio)}</p><p>Watched ${m.filter(x=>x.status!=="Watchlist").length} | Average ${rated.length?(rated.reduce((a,x)=>a+x.rating,0)/rated.length).toFixed(1):"–"} | Reviews ${m.filter(x=>x.review).length} | Tier lists ${mine("tierLists").length}</p><div class="bar"><button data-a="profile">Edit profile</button><button data-a="export">Export My Data (.json)</button><button data-a="replay">Replay Intro</button></div></div>`+
+  stats(m)+shelf("Top movies",m.filter(x=>x.status==="Top Movie"))+shelf("Favorites",m.filter(x=>x.status==="Favorite"))+shelf("Watched history",m.filter(x=>x.status!=="Watchlist").sort((a,b)=>(b.date||"").localeCompare(a.date||"")))+`<h2>Saved tier lists</h2>${mine("tierLists").map(t=>`<button data-a="gotier" data-id="${esc(t.id)}">${esc(t.name)}</button> `).join("")}`;
+}
+let lastView="", shared=location.hash.startsWith("#share/")?location.hash.split("/").slice(1):null;
+function render(){
+  if(view==="owner"&&!isOwner())view="dashboard";
+  renderNav();
+  const f=document.activeElement, keep=f?.id&&$("#app").contains(f)?[f.id,f.selectionStart,f.value]:null;
+  const m=mine("movies"), pub=DB.movies.filter(x=>x.public);
+  let h="";
+  if(view==="dashboard"){
+    const top=[...(m.length?m:pub)].sort((a,b)=>b.rating-a.rating)[0];
+    h=`<header class="hero">${top&&img(top.poster)?`<img alt="" src="${img(top.poster)}">`:""}<h1>${esc(top?.title||"Your films, ranked your way")}</h1><p>${top?`${starRow(+top.rating)} ${+top.rating} of 5 &nbsp; ${esc(top.year)}`:"Rate, review and build tier lists."}</p><div class="bar">${top?`<button class="pri" data-a="open" data-id="${esc(top.id)}">View review</button>`:""}<button data-a="add" aria-label="Quick add movie" style="border-radius:50%;width:40px;height:40px">${ic("plus")}</button><button data-a="spin">Spin watchlist</button></div></header><main>`+shelf("My list",m)+shelf("Top rated",[...m].filter(x=>x.rating>=4).sort((a,b)=>b.rating-a.rating))+shelf("Favorites",m.filter(x=>x.status==="Favorite"))+shelf("Community picks",pub.filter(x=>x.rating>=4))+"</main>";
+  } else {
+    if(view==="movies")h=`<div class="bar"><button class="pri" data-a="add">Add movie</button><button data-a="spin">Spin watchlist</button></div>`+filters(m)+shelf("My movies",filtered(m),"grid");
+    if(view==="community")h=filters(pub)+shelf("Movies and reviews",filtered(pub),"grid")+"<h2>Public tier lists</h2>"+(DB.tierLists.filter(t=>t.public&&t.name.toLowerCase().includes(q.s.toLowerCase())).map(t=>`<button data-a="seetier" data-id="${esc(t.id)}">${esc(t.name)} by ${esc(name(t.userId))}</button> `).join("")||"<p>No public tier lists yet.</p>");
+    if(view==="tiers")h=me?tierView():"<p>Sign in to build tier lists.</p>";
+    if(view==="profile")h=profileView();
+    if(view==="owner")h=ownerView();
+    h=`<main>${h}</main>`;
+  }
+  const typed=$("#cfg")?.value;
+  $("#app").classList.toggle("anim",view!==lastView||loading);if(!loading)lastView=view;
+  $("#app").innerHTML=h;
+  if(shared){const[c,id]=shared;if(["movies","tierLists"].includes(c)&&DB[c].some(x=>x.id===id)){shared=null;setTimeout(()=>openItem(c,id))}}
+  if(typed&&$("#cfg"))$("#cfg").value=typed;
+  if(keep&&$("#"+keep[0])){const e=$("#"+keep[0]);e.focus();if(e.type==="text"){e.value=keep[2];e.setSelectionRange(keep[1],keep[1])}}
+}
+
+/* ---------- Dialogs ---------- */
+function modal(html,onSubmit){
+  const d=$("#dlg");d.innerHTML=`<form>${html}<div class="bar">${onSubmit?'<button class="pri">Save</button>':""}<button type="button" data-a="close">Close</button></div></form>`;
+  d.querySelector("form").onsubmit=async e=>{e.preventDefault();try{await onSubmit?.(Object.fromEntries(new FormData(e.target)));d.close();toast("Saved")}catch(x){fail(x)}};
+  if(!d.open)d.showModal();
+}
+function movieForm(m){
+  if(!me)return login();
+  m=m||{id:uid(),userId:me.uid,rating:0,public:true,poster:""};
+  let rating=m.rating, pic=m.poster;
+  const field=(n,l,v,x="")=>`<label>${l}<input name="${n}" value="${esc(v)}" ${x}></label>`;
+  modal(`<h2>Movie</h2>${field("title","Title",m.title,"required maxlength=120")}${field("year","Year",m.year,"type=number min=1880 max=2100")}${field("genre","Genre",m.genre)}${field("notes","Director / notes",m.notes)}<label>Status<select name="status">${opts(["Watched","Favorite","Watchlist","Top Movie"],m.status)}</select></label>${field("date","Watch date",m.date,"type=date")}<div class="stars" id="stars"></div><label>Review<textarea name="review" rows="4" maxlength="5000">${esc(m.review)}</textarea></label><label>Poster URL<input id="purl" type="url" value="${/^http/.test(pic)?esc(pic):""}"></label><label>Or upload an image<input id="pfile" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="prev" width="100" alt="" src="${img(pic)}"><label><input type="checkbox" name="public" style="width:auto" ${m.public?"checked":""}> Share with community</label>`,
+   async v=>save("movies",{...m,...v,public:!!v.public,year:v.year||"",rating,poster:pic}));
+  const paint=v=>$("#stars").querySelectorAll("span").forEach((e,i)=>e.style.width=Math.max(0,Math.min(1,v-i))*100+"%");
+  $("#stars").innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n} stars (left half for ${n-.5})">${ic("star")}<span>${ic("star","f")}</span></button>`).join("");paint(rating);
+  const val=e=>{const b=e.target.closest("[data-n]");return b&&+b.dataset.n-(e.detail!==0||e.type==="pointermove"?(e.clientX<b.getBoundingClientRect().left+b.offsetWidth/2?.5:0):0)};
+  $("#stars").onpointermove=e=>{const v=val(e);if(v)paint(v)};$("#stars").onpointerleave=()=>paint(rating);$("#stars").onclick=e=>{const v=val(e);if(v){rating=v;paint(v)}};
+  const ta=$("#dlg textarea"),sb=document.createElement("button");sb.type="button";sb.textContent="Mark selected text as spoiler";ta.after(sb);
+  sb.onclick=()=>{const{selectionStart:x,selectionEnd:y,value:v}=ta;if(x===y)return toast("Select some review text first");ta.value=v.slice(0,x)+"||"+v.slice(x,y)+"||"+v.slice(y)};
+  $("#purl").oninput=e=>{pic=e.target.value;$("#prev").src=img(pic)};
+  $("#pfile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>8e6)return toast("Use a JPG, PNG or WebP under 8 MB");
+    const b=await createImageBitmap(f),c=document.createElement("canvas");c.width=Math.min(400,b.width);c.height=b.height*c.width/b.width;
+    c.getContext("2d").drawImage(b,0,0,c.width,c.height);pic=c.toDataURL("image/jpeg",.75);$("#prev").src=pic};
+}
+function openItem(c,id){
+  const x=DB[c].find(a=>a.id===id);if(!x)return;
+  const likes=DB.likes.filter(l=>l.target===id), own=x.userId===me?.uid||isOwner();
+  const body=c==="movies"?`<div style="width:140px">${poster(x)}</div><h2>${esc(x.title)} (${esc(x.year)})</h2><p>${starRow(+x.rating||0)} ${esc(x.genre)}<br>${esc(x.notes)}</p><p style="white-space:pre-wrap">${spoil(x.review)||"No review yet."}</p>`
+   :`<h2>${esc(x.name)}</h2>`+x.rows.map(r=>`<p><b style="color:${color(r.color)}">${esc(r.label)}</b>: ${r.items.map(i=>esc(DB.movies.find(m=>m.id===i)?.title)).filter(Boolean).join(", ")}</p>`).join("");
+  modal(`${body}<button type="button" data-a="who" data-id="${esc(x.userId)}">by ${esc(name(x.userId))}</button><div class="bar"><button type="button" data-a="share" data-c="${c}" data-id="${esc(id)}">Share link</button><button type="button" data-a="like" data-c="${c}" data-id="${esc(id)}">${ic("heart")} Recommend ${likes.length}</button>${c==="movies"?`<button type="button" data-a="mark" data-id="${esc(id)}">Add to my watchlist</button>`:""}${own&&c==="movies"?`<button type="button" data-a="editm" data-id="${esc(id)}">Edit</button><button type="button" data-a="del" data-c="movies" data-id="${esc(id)}">Delete</button>`:""}</div><h3>Comments</h3>${DB.comments.filter(k=>k.target===id).map(k=>`<p><b>${esc(name(k.userId))}</b> ${esc(k.text)} ${k.userId===me?.uid||isOwner()?`<button type="button" data-a="del" data-c="comments" data-id="${esc(k.id)}">${ic("x")}</button>`:""}</p>`).join("")}<input id="com" maxlength="500" placeholder="Write a comment"><button type="button" data-a="comment" data-c="${c}" data-id="${esc(id)}">Post comment</button>`);
+}
+function login(){
+  modal(`<h2>Sign in</h2><button type="button" class="pri" data-a="google">Continue with Google</button><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password (6+ characters)"><div class="bar"><button type="button" data-a="signin">Sign in</button><button type="button" data-a="signup">Create account</button>${ALLOW_TEST_MODE?'<button type="button" data-a="test">Test Mode (Owner Preview)</button>':""}</div>`);
+}
+
+/* ---------- Actions ---------- */
+const MOODS={Light:["Comedy","Animation","Romance","Family","Fantasy"],Tense:["Thriller","Horror","Crime","Action"],Thoughtful:["Drama","Documentary","Sci-Fi"]};
+const tier = () => structuredClone(DB.tierLists.find(t=>t.id===tierId));
+async function move(id,i){const t=tier();t.rows.forEach(r=>r.items=r.items.filter(x=>x!==id));if(i>=0)t.rows[i].items.push(id);picked=null;await save("tierLists",t)}
+const needFb = () => {if(!F)throw Error("Sign-in is not available yet.")};
+const A = {
+  add:()=>movieForm(), close:()=>$("#dlg").close(), login,
+  open:d=>openItem("movies",d.id), seetier:d=>openItem("tierLists",d.id),
+  editm:d=>movieForm(DB.movies.find(m=>m.id===d.id)),
+  test:()=>{if(ALLOW_TEST_MODE){$("#dlg").close();startTest()}},
+  exit:()=>location.reload(), retry:()=>location.reload(),
+  theme:()=>{store.set("dark",document.documentElement.classList.toggle("dark"));renderNav()},
+  search:()=>{view="community";location.hash=view;render();$("#s").focus()},
+  google:async()=>{needFb();await F.signInWithPopup(F.auth,new F.GoogleAuthProvider());$("#dlg").close()},
+  signin:async()=>{needFb();await F.signInWithEmailAndPassword(F.auth,$("#em").value,$("#pw").value);$("#dlg").close()},
+  signup:async()=>{needFb();await F.createUserWithEmailAndPassword(F.auth,$("#em").value,$("#pw").value);$("#dlg").close()},
+  logout:async()=>test?location.reload():F.signOut(F.auth),
+  like:async d=>{if(!me)return login();const id=me.uid+"_"+d.id;DB.likes.some(l=>l.id===id)?await remove("likes",id):await save("likes",{id,userId:me.uid,target:d.id});setTimeout(()=>openItem(d.c,d.id),200)},
+  comment:async d=>{if(!me)return login();const text=$("#com").value.trim();if(!text)return;await save("comments",{id:uid(),userId:me.uid,target:d.id,text});openItem(d.c,d.id)},
+  mark:async d=>{if(!me)return login();const m=DB.movies.find(x=>x.id===d.id);await save("movies",{...m,id:uid(),userId:me.uid,status:"Watchlist",rating:0,review:"",date:"",public:false});toast("Added to watchlist")},
+  del:async d=>{if(confirm("Delete this for good?")){await remove(d.c,d.id);$("#dlg").close()}},
+  edit:d=>{const x=DB[d.c].find(a=>a.id===d.id);if(d.c==="movies")return movieForm(x);const k=d.c==="comments"?"text":"name";modal(`<h2>Edit</h2><input name="${k}" value="${esc(x[k])}" required>${x.rows?`<p>${x.rows.map(r=>esc(r.label)).join(", ")}</p>`:""}`,v=>save(d.c,{...x,...v}))},
+  spin:()=>{modal(`<h2>Movie night picker</h2><select id="pg">${opts([...new Set(mine("movies").map(m=>m.genre).filter(Boolean))],"","Any genre")}</select><select id="pm">${opts(Object.keys(MOODS),"","Any mood")}</select><button type="button" class="pri" data-a="shuffle">Shuffle</button><div id="pick" style="width:160px;margin:12px auto"></div>`)},
+  shuffle:()=>{const g=$("#pg").value,md=$("#pm").value,l=mine("movies").filter(m=>m.status==="Watchlist"&&(!g||m.genre===g)&&(!md||MOODS[md].includes(m.genre)));if(!l.length)return toast("No watchlist movie matches");const box=$("#pick");let n=0;const step=()=>{const m=l[Math.floor(Math.random()*l.length)];box.innerHTML=poster(m)+`<b>${esc(m.title)}</b>`;box.animate([{transform:"translateX(30px) rotate(6deg)",opacity:.3},{transform:"none",opacity:1}],90);if(n++<14&&box.isConnected)setTimeout(step,70+n*10)};step()},
+  share:async d=>{const x=DB[d.c].find(a=>a.id===d.id);if(!x.public)return toast("Make it public before sharing");const u=location.href.split("#")[0]+"#share/"+d.c+"/"+d.id;try{await navigator.clipboard.writeText(u);toast(test?"Copied. Test links only work in this browser":"Link copied")}catch{prompt("Copy this link",u)}},
+  replay:()=>{sessionStorage.removeItem("sf_intro");location.reload()},
+  sheet:async d=>{await move(picked,+d.i);$("#dlg").close()},
+  newtier:async()=>{const t={id:uid(),userId:me.uid,name:"My tier list",public:false,rows:["S","A","B","C","D"].map((label,i)=>({label,color:["#e4572e","#f3a712","#d6c23a","#52a675","#4b83c4"][i],items:[]}))};tierId=t.id;await save("tierLists",t)},
+  deltier:async()=>{if(confirm("Delete this tier list?"))await remove("tierLists",tierId)},
+  addrow:async()=>{const t=tier();t.rows.push({label:"New",color:"#7b0cff",items:[]});await save("tierLists",t)},
+  delrow:async d=>{const t=tier();t.rows.splice(+d.i,1);await save("tierLists",t)},
+  up:async d=>swap(+d.i,-1), down:async d=>swap(+d.i,1),
+  pick:d=>{picked=picked===d.id?null:d.id;render();if(picked&&matchMedia("(max-width:600px)").matches)modal(`<h2>Move to tier</h2>${[...tier().rows,{label:"Unranked"}].map((r,i,a)=>`<button type="button" data-a="sheet" data-i="${i===a.length-1?-1:i}" style="width:100%;margin:3px 0">${esc(r.label)}</button>`).join("")}`)},
+  place:async d=>{if(picked)await move(picked,+d.i)},
+  gotier:d=>{tierId=d.id;location.hash="tiers"},
+  profile:()=>{const u=DB.users.find(x=>x.userId===me.uid)||{id:me.uid,userId:me.uid,name:me.name,photo:me.photo,bio:""};modal(`<h2>Profile</h2><input name="name" required maxlength="60" value="${esc(u.name)}"><textarea name="bio" maxlength="300">${esc(u.bio)}</textarea>`,v=>save("users",{...u,...v}))},
+  export:()=>download(Object.fromEntries(COLS.map(c=>[c,mine(c)])),"my-movie-data.json"),
+  dl:()=>download(snapshot(DB),`screenfolio-backup-${Date.now()}.json`),
+  atab:d=>{adminTab=d.v;render()}, testconn:testConnection,
+  savecfg:()=>{const c=Object.fromEntries([...$("#cfg").value.matchAll(/(\w+)["']?\s*:\s*["']([^"']*)["']/g)].map(x=>[x[1],x[2]]));if(!c.apiKey||!c.projectId)throw Error("Config needs apiKey and projectId");store.set("config",c);location.reload()}
+};
+async function swap(i,n){const t=tier(),j=i+n;if(!t.rows[j])return;[t.rows[i],t.rows[j]]=[t.rows[j],t.rows[i]];await save("tierLists",t)}
+document.addEventListener("click",async e=>{e.target.closest(".spoil")?.classList.toggle("show");const b=e.target.closest("[data-a]");if(!b)return;try{await A[b.dataset.a](b.dataset)}catch(x){fail(x)}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches(".pc"))e.target.click();if(e.key==="Enter"&&e.target.closest("dialog")&&["com","em","pw","purl"].includes(e.target.id))e.preventDefault()});
+document.addEventListener("input",e=>{if(e.target.dataset.q){q[e.target.dataset.q]=e.target.value;render()}});
+document.addEventListener("change",async e=>{const x=e.target,d=x.dataset;try{
+  if(x.id==="tsel"){tierId=x.value;render()}
+  if(d.t){const t=tier();t[d.t]=d.t==="public"?x.checked:x.value;await save("tierLists",t)}
+  if(d.row){const t=tier();t.rows[d.row][d.k]=x.value;await save("tierLists",t)}
+  if(x.id==="auto")store.set("auto",x.checked);
+  if(x.id==="mins")store.set("mins",+x.value);
+  if(x.id==="imp"&&x.files[0])await restore(x.files[0]);
+}catch(err){fail(err)}});
+let drag=null;
+document.addEventListener("dragstart",e=>{drag=e.target.closest("[draggable]")?.dataset.id;e.dataTransfer.setData("text",drag||"")});
+document.addEventListener("dragover",e=>{if(e.target.closest(".drop"))e.preventDefault()});
+document.addEventListener("drop",async e=>{const z=e.target.closest(".drop");if(!z||!drag)return;e.preventDefault();try{await move(drag,+z.dataset.i)}catch(x){fail(x)}});
+addEventListener("hashchange",()=>{view=location.hash.slice(1)||"dashboard";render()});
+addEventListener("offline",()=>{if(!test&&F)setStatus("err","Network offline")});
+addEventListener("online",()=>{if(!test&&F)listen()});
+document.documentElement.classList.toggle("dark",store.get("dark",false));
+const cfgS=()=>DB.site.find(x=>x.id==="config")||{id:"config"};
+const prof=id=>DB.users.find(u=>u.userId===id)||(id===me?.uid?{id,userId:id,name:me.name,photo:me.photo,bio:"",public:true}:null);
+const save0=save;
+save=async(c,o)=>{const S=cfgS();
+  if(!isOwner()){const fresh=!DB[c].some(x=>x.id===o.id);
+    if(S.maintenance||(fresh&&((c==="movies"&&S.noUploads)||(c==="comments"&&S.noComments)||(c==="users"&&S.noSignup)))||(c==="tierLists"&&o.public&&S.noShare))throw Error("The owner has turned this off for now");}
+  if(c==="movies"&&o.status==="Watchlist"&&prof(o.userId)?.hideWatch)o={...o,public:false};
+  await save0(c,o)};
+const share0=A.share;A.share=d=>cfgS().noShare&&d.c==="tierLists"&&!isOwner()?toast("Tier list sharing is off"):share0(d);
+const signup0=A.signup;A.signup=()=>{if(cfgS().noSignup)throw Error("Sign-ups are closed");return signup0()};
+const render0=render;
+render=function(){
+  render0();const S=cfgS(),u=me&&prof(me.uid);
+  if(DB.site.length)store.set("noIntro",!!S.noIntro);
+  document.documentElement.style.setProperty("--acc",u?.accent?color(u.accent):"#7b0cff");
+  $("#app").classList.toggle("compact",u?.density==="Compact");
+  if(S.maintenance&&!isOwner()){$("#app").innerHTML='<main><div class="box" style="text-align:center;margin-top:15vh"><h2>Down for maintenance</h2><p>Screenfolio will be back soon.</p><button data-a="login">Sign in</button></div></main>';return}
+  const hm=DB.movies.find(m=>m.id===S.hero&&m.public),h=$(".hero");
+  if(h&&hm){h.querySelector("h1").textContent=hm.title;h.querySelector("p").textContent=`Featured: ${hm.rating} of 5, ${hm.year}`;h.querySelector("img")?.remove();if(img(hm.poster))h.insertAdjacentHTML("afterbegin",`<img alt="" src="${img(hm.poster)}">`);const b=h.querySelector('[data-a="open"]');if(b)b.dataset.id=hm.id}
+  const src=h?.querySelector("img")?.src;if(src)$("#app").insertAdjacentHTML("afterbegin",`<img class="glow" alt="" src="${esc(src)}">`);
+  if(S.show&&S.msg)$("#app").insertAdjacentHTML("afterbegin",`<div class="box ann ${esc(S.style)}">${esc(S.msg)}</div>`);
+};
+const SHELVES=["Top Movies","Favorites","Watched History","Saved Tier Lists","Recent Reviews","Watch Stats"];
+function page(u){
+  const all=DB.movies.filter(m=>m.userId===u.userId&&(u.userId===me?.uid||m.public)),sorted=[...all].sort(u.sort==="Rating"?(a,b)=>b.rating-a.rating:u.sort==="Title"?(a,b)=>a.title.localeCompare(b.title):(a,b)=>(b.date||"").localeCompare(a.date||""));
+  const on=n=>!(u.hide||[]).includes(n),spot=all.find(m=>m.id===u.spot),row=(n,f)=>on(n)?shelf(n,sorted.filter(f),"row"):"";
+  return `<div class="box" style="border-top:4px solid ${color(u.accent||"#7b0cff")}">${img(u.banner)?`<img class="ban" alt="" src="${img(u.banner)}">`:""}${img(u.photo)?`<img class="av" alt="" src="${img(u.photo)}">`:""}<h2>${esc(u.name)} ${u.handle?"@"+esc(u.handle):""}</h2><p>${esc(u.bio)}</p><small>${esc(u.genre||"")} ${esc(u.place||"")}</small></div>`+(spot?"<h2>Spotlight</h2><div class='row'>"+card(spot)+"</div>":"")+
+  row("Top Movies",m=>m.status==="Top Movie")+row("Favorites",m=>m.status==="Favorite")+row("Watched History",m=>m.status!=="Watchlist")+row("Recent Reviews",m=>m.review)+(on("Watch Stats")?stats(all):"")+
+  (on("Saved Tier Lists")?"<h2>Saved Tier Lists</h2>"+DB.tierLists.filter(t=>t.userId===u.userId&&(u.userId===me?.uid||t.public)).map(t=>`<button type="button" data-a="seetier" data-id="${esc(t.id)}">${esc(t.name)}</button> `).join(""):"");
+}
+profileView=()=>me?page(prof(me.uid))+'<div class="bar"><button class="pri" data-a="profile">Customize profile</button><button data-a="export">Export My Data (.json)</button><button data-a="replay">Replay Intro</button></div>':'<p>Sign in to build your profile.</p><button data-a="replay">Replay Intro</button>';
+A.who=d=>{const u=prof(d.id);u?modal(page(u)):toast("This profile is private")};
+const draw=(w,h,fn)=>{const c=document.createElement("canvas");c.width=w;c.height=h;fn(c.getContext("2d"));return c.toDataURL("image/jpeg",.75)};
+const preset=col=>draw(128,128,x=>{x.fillStyle=col;x.fillRect(0,0,128,128);x.strokeStyle="#fff";x.lineWidth=6;x.strokeRect(34,34,60,60);x.beginPath();x.moveTo(54,48);x.lineTo(80,64);x.lineTo(54,80);x.stroke()});
+async function shrink(f,w){if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>8e6)throw Error("Use a JPG, PNG or WebP under 8 MB");const b=await createImageBitmap(f),k=Math.min(1,w/b.width);return draw(b.width*k,b.height*k,x=>x.drawImage(b,0,0,b.width*k,b.height*k))}
+const ACC={"Electric Purple":"#7b0cff",Crimson:"#c81e3a",Sapphire:"#1d5fd1",Emerald:"#0f8a5f",Amber:"#b86e00",Rose:"#d6336c"};
+const pickList=(n,l,v)=>`<select name="${n}">${l.map(([k,t])=>`<option value="${esc(k)}" ${k===v?"selected":""}>${esc(t)}</option>`).join("")}</select>`;
+A.profile=()=>{const u=prof(me.uid),m=mine("movies"),same=a=>a.map(x=>[x,x]);
+  modal(`<h2>Customize profile</h2><label>Display name<input name="name" required maxlength="60" value="${esc(u.name)}"></label><label>Username<input name="handle" pattern="[A-Za-z0-9_]{3,20}" value="${esc(u.handle)}"></label><label>Bio<textarea name="bio" maxlength="300">${esc(u.bio)}</textarea></label><label>Favorite genre<input name="genre" value="${esc(u.genre)}"></label><label>Location or tagline<input name="place" value="${esc(u.place)}"></label><label>Avatar style${pickList("preset",[["","Keep current"],...Object.entries(ACC).map(([k,v])=>[v,k])],"")}</label><label>Or upload avatar<input type="file" name="avatar" accept="image/*"></label><label>Banner from a movie${pickList("from",[["","Keep current"],...m.filter(x=>img(x.poster)).map(x=>[x.id,x.title])],"")}</label><label>Or upload banner<input type="file" name="ban" accept="image/*"></label><label>Accent color${pickList("accent",Object.entries(ACC).map(([k,v])=>[v,k]),u.accent)}</label><label>Spotlight movie${pickList("spot",[["","None"],...m.map(x=>[x.id,x.title])],u.spot)}</label><label>Sort by${pickList("sort",same(["Date","Rating","Title"]),u.sort)}</label><label>Grid density${pickList("density",same(["Comfortable","Compact"]),u.density)}</label><p>Shelves to show</p>${SHELVES.map(n=>`<label><input type="checkbox" style="width:auto" name="show:${n}" ${(u.hide||[]).includes(n)?"":"checked"}> ${n}</label><br>`).join("")}<p>Privacy</p><label><input type="checkbox" style="width:auto" name="public" ${u.public!==false?"checked":""}> Public profile</label><br><label><input type="checkbox" style="width:auto" name="hideWatch" ${u.hideWatch?"checked":""}> Private watchlist</label>`,
+  async v=>{const handle=v.handle.toLowerCase();if(handle&&DB.users.some(x=>x.handle===handle&&x.userId!==me.uid))throw Error("That username is taken");
+    let photo=u.photo||"",banner=u.banner||"";if(v.preset)photo=preset(v.preset);if(v.avatar.size)photo=await shrink(v.avatar,200);if(v.from)banner=m.find(x=>x.id===v.from).poster;if(v.ban.size)banner=await shrink(v.ban,900);
+    const o={...u,photo,banner,handle,public:!!v.public,hideWatch:!!v.hideWatch,hide:SHELVES.filter(n=>!v["show:"+n])};for(const k of ["name","bio","genre","place","accent","spot","sort","density"])o[k]=v[k];
+    await save("users",o);if(o.hideWatch)for(const x of m.filter(x=>x.status==="Watchlist"&&x.public))await save("movies",{...x,public:false})})};
+const filtered0=filtered;filtered=l=>{const k=me&&prof(me.uid)?.sort,r=filtered0(l);return k==="Rating"?r.sort((a,b)=>b.rating-a.rating):k==="Title"?r.sort((a,b)=>a.title.localeCompare(b.title)):r};
+const TOG={maintenance:"Maintenance mode",noSignup:"Disable sign-ups",noComments:"Disable comments",noUploads:"Disable movie uploads",noShare:"Disable tier list sharing",noIntro:"Disable opening intro",show:"Show announcement"};
+const owner0=ownerView;
+ownerView=()=>{const S=cfgS();return `<div class="box"><h3>Site controls</h3>${Object.entries(TOG).map(([k,t])=>`<label><input type="checkbox" data-site="${k}" ${S[k]?"checked":""}> ${t}</label><br>`).join("")}<input id="annmsg" data-site="msg" maxlength="200" placeholder="Announcement text" value="${esc(S.msg)}"> <select data-site="style">${opts(["Info","Update","Warning"],S.style)}</select><p>Featured hero <select data-site="hero"><option value="">Automatic</option>${DB.movies.filter(m=>m.public).map(m=>`<option value="${esc(m.id)}" ${m.id===S.hero?"selected":""}>${esc(m.title)}</option>`).join("")}</select></p><h3>Profiles</h3>${DB.users.map(u=>`<p>${esc(u.name)} <button data-a="who" data-id="${esc(u.userId)}">Inspect</button> <button data-a="edituser" data-id="${esc(u.id)}">Edit</button> <button data-a="del" data-c="users" data-id="${esc(u.id)}">Delete</button></p>`).join("")}</div>`+owner0()};
+A.edituser=d=>{const u=DB.users.find(x=>x.id===d.id);modal(`<h2>Edit user</h2><input name="name" required value="${esc(u.name)}"><textarea name="bio">${esc(u.bio)}</textarea>`,v=>save("users",{...u,...v}))};
+document.addEventListener("change",async e=>{const x=e.target,k=x.dataset.site;if(!k||!isOwner())return;try{await save("site",{...cfgS(),userId:me.uid,[k]:x.type==="checkbox"?x.checked:x.value});render()}catch(err){fail(err)}});
+/* Owner PIN. NOTE: this is only a client-side UX barrier. Anyone can read it in the page source.
+   Real protection is Firebase Authentication plus the Firestore Security Rules. */
+const PIN="181818";
+const ss={get:k=>{try{return sessionStorage[k]}catch{}},set:(k,v)=>{try{sessionStorage[k]=v}catch{}}};
+const unlocked=()=>ss.get("sf_pin")==="1";
+const owner1=ownerView;
+ownerView=()=>unlocked()?'<div class="bar"><button data-a="lock">Lock Owner Panel</button></div>'+owner1():'<div class="box"><h2>Owner Panel locked</h2><button class="pri" data-a="pin">Enter PIN</button></div>';
+A.lock=()=>{ss.set("sf_pin","0");render()};
+A.pin=()=>{modal(`<h2>Owner PIN</h2><div class="pin">${[1,2,3,4,5,6].map(n=>`<input type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit ${n}">`).join("")}</div><p id="pinmsg" role="alert"></p>`);
+  const box=$(".pin"),ins=[...box.children];ins[0].focus();
+  const check=()=>{const code=ins.map(i=>i.value).join("");if(code.length<6)return;const msg=$("#pinmsg");ins.forEach(i=>i.value="");ins[0].focus();
+    const wait=Math.ceil((+ss.get("sf_until")-Date.now())/1000);if(wait>0)return msg.textContent=`Locked. Try again in ${wait}s.`;
+    if(code===PIN){ss.set("sf_pin","1");ss.set("sf_fail",0);$("#dlg").close();if(isOwner()){location.hash="owner";view="owner";render()}else toast("Sign in with the owner account")}
+    else{const n=(+ss.get("sf_fail")||0)+1;ss.set("sf_fail",n%5);if(n>=5)ss.set("sf_until",Date.now()+30000);msg.textContent=n>=5?"Too many tries. Wait 30 seconds.":"Wrong PIN";box.classList.remove("shake");void box.offsetWidth;box.classList.add("shake")}};
+  box.oninput=e=>{e.target.value=e.target.value.replace(/\D/g,"");if(e.target.value)e.target.nextElementSibling?.focus();check()};
+  box.onkeydown=e=>{if(e.key==="Backspace"&&!e.target.value)e.target.previousElementSibling?.focus();if(e.key==="Enter")e.preventDefault()};
+  box.onpaste=e=>{e.preventDefault();const t=e.clipboardData.getData("text").replace(/\D/g,"");ins.forEach((i,k)=>i.value=t[k]||"");check()};
+};
+
+/* Monogram avatars */
+const mono=(n,id,c="")=>{const h=[...String(id||n)].reduce((a,ch)=>(a*31+ch.charCodeAt(0))%6,0),p=["#7b0cff,#4320a8","#4f46e5,#1e3a8a","#0f766e,#115e59","#e0564a,#9f2d3f","#b86e00,#854d0e","#d6336c,#86198f"][h];return `<span class="mono ${c}" style="background:linear-gradient(135deg,${p})">${esc(String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase())}</span>`};
+const page0=page;page=u=>img(u.photo)?page0(u):page0(u).replace("<h2>",mono(u.name,u.userId,"big")+"<h2>");
+
+/* Back navigation */
+let navigationStack=[],modals=[],cur=location.hash.slice(1)||"dashboard",backing=false;
+const BACK='<button type="button" data-a="back"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg> Back</button>';
+addEventListener("hashchange",()=>{const next=location.hash.slice(1)||"dashboard";if(!backing&&next!==cur)navigationStack.push(cur);backing=false;cur=next;$("#app").classList.remove("fade");void $("#app").offsetWidth;$("#app").classList.add("fade");scrollTo(0,0)});
+A.back=()=>{const d=$("#dlg");if(d.open){modals.pop();const prev=modals.pop();prev?prev.run():d.close();return}const to=navigationStack.pop()||"dashboard";if(to!==cur){backing=true;location.hash=to}};
+const remember=(key,run)=>{if(modals.at(-1)?.key!==key)modals.push({key,run})};
+$("#dlg").addEventListener("close",()=>{modals=[]});
+const modal0=modal;modal=(h,f)=>{$("#dlg").classList.remove("wide");modal0(h,f);$("#dlg form").insertAdjacentHTML("afterbegin",BACK)};
+const open0=openItem;openItem=(c,id)=>{open0(c,id);const x=DB[c].find(a=>a.id===id);if(!x)return;remember(c+id,()=>openItem(c,id));const f=$("#dlg form");
+  f.querySelectorAll("p>b:first-child").forEach((b,i)=>{const k=DB.comments.filter(z=>z.target===id)[i];if(c==="movies"&&k&&!img(prof(k.userId)?.photo))b.insertAdjacentHTML("beforebegin",mono(name(k.userId),k.userId))});
+  if(c!=="movies")return;const[back,left,...rest]=f.children,right=document.createElement("div");left.className="left";left.removeAttribute("style");right.className="right";right.append(back,...rest);f.className="split";f.append(left,right);$("#dlg").classList.add("wide")};
+A.open=d=>openItem("movies",d.id);A.seetier=d=>openItem("tierLists",d.id);
+const who0=A.who;A.who=d=>{who0(d);if(prof(d.id))remember("u"+d.id,()=>A.who(d))};
+const nav0=renderNav;renderNav=()=>{nav0();$("#nav").insertAdjacentHTML("afterbegin",BACK);const sm=$("#nav summary");if(sm&&me){const u=prof(me.uid);sm.innerHTML=img(u.photo)?`<img class="mono" alt="Account" src="${img(u.photo)}">`:mono(u.name,me.uid)}};
+
+/* Sign-in card */
+let tab="in";
+login=()=>{modal(`<h2>Welcome to Screenfolio</h2><div class="tabs">${[["in","Sign In"],["up","Create Account"],["guest","Guest Browse"]].map(([k,t])=>`<button type="button" class="${tab===k?"on":""}" data-a="tab" data-v="${k}">${t}</button>`).join("")}</div>${tab==="guest"?'<p>Browse public movies and tier lists without an account.</p><button type="button" class="pri" data-a="guest">Browse community</button>':`<p><button type="button" data-a="google">Continue with Google</button></p><input id="em" type="email" placeholder="Email" autocomplete="email"><input id="pw" type="password" placeholder="Password" autocomplete="${tab==="in"?"current-password":"new-password"}"><label><input type="checkbox" id="showpw" style="width:auto"> Show password</label><p id="err" role="alert" style="color:#d93636"></p><button type="button" class="pri" id="go" data-a="auth">${tab==="in"?"Sign In":"Create Account"}</button>`}`)};
+A.login=login;A.tab=d=>{tab=d.v;login()};A.guest=()=>{$("#dlg").close();location.hash="community"};
+A.auth=async()=>{const e=$("#err");e.textContent="";if(!/^\S+@\S+\.\S+$/.test($("#em").value))return e.textContent="Enter a valid email.";if($("#pw").value.length<6)return e.textContent="Password needs at least 6 characters.";try{await (tab==="in"?A.signin():A.signup())}catch(x){e.textContent=x.code||x.message}};
+document.addEventListener("change",e=>{if(e.target.id==="showpw")$("#pw").type=e.target.checked?"text":"password"});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&["em","pw"].includes(e.target.id))$("#go").click()});
+
+/* Scroll to top and poster tilt */
+document.body.insertAdjacentHTML("beforeend",'<button id="top" hidden aria-label="Scroll to top"><svg class="i" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>');
+$("#top").onclick=()=>scrollTo({top:0,behavior:"smooth"});addEventListener("scroll",()=>$("#top").hidden=scrollY<300,{passive:true});
+if(matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches){document.addEventListener("pointermove",e=>{const c=e.target.closest(".pc");if(!c)return;const r=c.getBoundingClientRect();c.style.transform=`perspective(700px) rotateY(${((e.clientX-r.left)/r.width-.5)*10}deg) rotateX(${(.5-(e.clientY-r.top)/r.height)*10}deg) translateY(-6px)`});
+  document.addEventListener("pointerout",e=>{const c=e.target.closest(".pc");if(c&&!c.contains(e.relatedTarget))c.style.transform=""})}
+/* Owner visibility switches (apply to everyone except the owner) */
+Object.assign(TOG,{hideCommunity:"Hide Community",hideTiers:"Hide Tier Lists",hideTrailers:"Hide trailers",hideDownloads:"Hide image downloads",hideShowcase:"Hide moving showcase",hideStatus:"Hide cloud status",hideSpin:"Hide movie night picker",hideShelves:"Hide dashboard shelves"});
+const hidden=k=>!isOwner()&&!!cfgS()[k];
+const nav1=renderNav;renderNav=()=>{nav1();if(hidden("hideCommunity"))$('#nav [href="#community"]')?.remove(),$('#nav [data-a="search"]')?.remove();if(hidden("hideTiers"))$('#nav [href="#tiers"]')?.remove();if(hidden("hideStatus")){$("#nav small")?.remove()}};
+
+/* Moving showcase and rotating hero */
+const pool=()=>[...new Map(DB.movies.filter(m=>m.public||m.userId===me?.uid).map(m=>[m.title,m])).values()].sort((a,b)=>b.rating-a.rating).slice(0,10);
+const trailerBtn=m=>m?.trailer&&!hidden("hideTrailers")?`<button type="button" class="pri" data-a="play" data-id="${esc(m.id)}">Play trailer</button>`:"";
+const render1=render;render=function(){
+  if((view==="community"&&hidden("hideCommunity"))||(view==="tiers"&&hidden("hideTiers")))view="dashboard";
+  if(view==="owner-test")view="dashboard";
+  render1();
+  if(hidden("hideSpin"))document.querySelectorAll('[data-a="spin"]').forEach(e=>e.remove());
+  const h=$("#app .hero");if(!h)return;
+  if(hidden("hideShelves"))h.nextElementSibling?.remove();
+  const l=pool();
+  if(l.length&&!hidden("hideShowcase")){const set=Array(Math.ceil(8/l.length)).fill(l).flat().map(card).join("");h.insertAdjacentHTML("afterend",`<div class="marq" aria-label="Showcase"><div>${set}${set}</div></div>`)}
+};
+let slide=0;
+setInterval(()=>{const h=$("#app .hero"),l=pool();if(!h||l.length<2||cfgS().hero||$("#dlg").open||h.matches(":hover")||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const m=l[++slide%l.length];h.style.opacity=.3;setTimeout(()=>{h.querySelector("h1").textContent=m.title;h.querySelector("p").innerHTML=`${starRow(+m.rating)} ${esc(m.year)}`;h.querySelector("img")?.remove();if(img(m.poster))h.insertAdjacentHTML("afterbegin",`<img alt="" src="${img(m.poster)}">`);const b=h.querySelector('[data-a="open"]');if(b)b.dataset.id=m.id;h.style.opacity=1},300)},5000);
+
+/* Trailer field and player */
+const form0=movieForm;movieForm=m=>{form0(m);if(!me)return;$("#purl").closest("label").insertAdjacentHTML("beforebegin",`<label>Trailer link (optional)<input name="trailer" type="url" placeholder="YouTube, Vimeo or .mp4 link" value="${esc(m?.trailer)}"></label>`)};
+A.add=()=>movieForm();
+A.play=d=>{const m=DB.movies.find(x=>x.id===d.id),u=m.trailer||"";if(!/^https:\/\//i.test(u))return toast("Use a link that starts with https://");
+  const yt=u.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/),vm=u.match(/vimeo\.com\/(\d+)/),src=yt?"https://www.youtube-nocookie.com/embed/"+yt[1]+"?autoplay=1":vm?"https://player.vimeo.com/video/"+vm[1]+"?autoplay=1":"";
+  modal(`<h2>${esc(m.title)}</h2>${src?`<iframe src="${src}" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Trailer"></iframe>`:/\.(mp4|webm)(\?|$)/i.test(u)?`<video class="tr" controls autoplay src="${esc(u)}"></video>`:""}<p><a class="btn" target="_blank" rel="noopener" href="${esc(u)}">Open trailer in a new tab</a></p>`);$("#dlg").classList.add("wide")};
+$("#dlg").addEventListener("close",()=>{if(!$("#dlg").open)$("#dlg").innerHTML=""});
+
+/* Image downloads */
+const load=src=>new Promise(res=>{if(!img(src))return res(null);const i=new Image();i.crossOrigin="anonymous";i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
+const canvas=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#07100f";x.fillRect(0,0,w,h);return[c,x]};
+const savePng=(c,n)=>c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n.replace(/[^\w-]+/g,"-")+".png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+async function art(x,m,px,py,w,h){const i=await load(m.poster);if(i)return x.drawImage(i,px,py,w,h);x.fillStyle="#2d2160";x.fillRect(px,py,w,h);x.fillStyle="#fff";x.font=`bold ${w/8}px Montserrat,Arial`;x.fillText(m.title,px+6,py+h/2,w-12)}
+A.tierpng=async d=>{const t=DB.tierLists.find(a=>a.id===d.id),rows=t.rows.map(r=>({...r,m:r.items.map(i=>DB.movies.find(a=>a.id===i)).filter(Boolean)}));
+  const hs=rows.map(r=>Math.max(1,Math.ceil(r.m.length/8))*170+10),[c,x]=canvas(1200,130+hs.reduce((a,b)=>a+b+8,0));
+  x.fillStyle="#fff";x.font="bold 44px Montserrat,Arial";x.fillText(t.name,30,70,1140);x.font="18px Arial";x.fillText("SCREENFOLIO",30,105);
+  let y=130;for(const[n,r]of rows.entries()){x.fillStyle="#111d1c";x.fillRect(30,y,1140,hs[n]);x.fillStyle=color(r.color);x.fillRect(30,y,170,hs[n]);x.fillStyle="#000";x.font="bold 30px Montserrat,Arial";x.fillText(r.label,42,y+hs[n]/2+10,146);
+    for(const[k,m]of r.m.entries())await art(x,m,212+(k%8)*118,y+10+Math.floor(k/8)*170,108,160);y+=hs[n]+8}
+  savePng(c,t.name)};
+A.reviewpng=async d=>{const m=DB.movies.find(a=>a.id===d.id),text=String(m.review||"No review yet.").replace(/\|\|[\s\S]+?\|\|/g,"[spoiler hidden]");
+  const probe=canvas(1,1)[1];probe.font="30px Arial";const lines=[];for(const p of text.split("\n")){let l="";for(const w of p.split(" ")){if(l&&probe.measureText(l+" "+w).width>940){lines.push(l);l=w}else l=l?l+" "+w:w}lines.push(l)}
+  const[c,x]=canvas(1080,950+lines.length*44);await art(x,m,340,60,400,600);x.textAlign="center";x.fillStyle="#fff";x.font="bold 50px Montserrat,Arial";x.fillText(`${m.title} ${m.year?"("+m.year+")":""}`,540,735,1000);
+  x.fillStyle="#ffd34d";x.font="bold 34px Arial";x.fillText(`${+m.rating} out of 5`,540,790);x.fillStyle="#dbe5e4";x.font="30px Arial";x.textAlign="left";lines.forEach((l,i)=>x.fillText(l,70,860+i*44,940));
+  x.fillStyle="#a46bff";x.font="bold 24px Montserrat,Arial";x.fillText(`Review by ${name(m.userId)} on SCREENFOLIO`,70,910+lines.length*44);savePng(c,m.title+"-review")};
+const open1=openItem;openItem=(c,id)=>{open1(c,id);const x=DB[c].find(a=>a.id===id),bar=$("#dlg .bar");if(!x||!bar)return;
+  bar.insertAdjacentHTML("afterbegin",(c==="movies"?trailerBtn(x):"")+(hidden("hideDownloads")?"":`<button type="button" data-a="${c==="movies"?"reviewpng":"tierpng"}" data-id="${esc(id)}">Download image</button>`))};
+
+/* Save button and download on the tier list page */
+const tier0=tierView;tierView=()=>tier0().replace('<button data-a="deltier">',`<button class="pri" data-a="savetier">Save tier list</button>${hidden("hideDownloads")?"":`<button data-a="tierpng" data-id="${esc(tierId)}">Download image</button>`}<button data-a="deltier">`);
+A.savetier=async()=>{const t=tier();t.name=$("#tname").value.trim()||t.name;await save("tierLists",t);toast("Tier list saved")};
+
+/* Cover photo shortcut */
+const profile0=profileView;profileView=()=>profile0()+(me?'<label class="btn">Upload cover photo<input type="file" id="cover" accept="image/*" hidden></label>':"");
+document.addEventListener("change",async e=>{if(e.target.id!=="cover"||!e.target.files[0])return;try{await save("users",{...prof(me.uid),banner:await shrink(e.target.files[0],900)});render();toast("Cover photo saved")}catch(x){fail(x)}});
+/* Test Mode: only the signed-in, verified owner account. No password is ever stored in this file. */
+const realOwner=()=>!!me&&!test&&me.email===OWNER&&me.verified;
+A.test=()=>{if(ALLOW_TEST_MODE&&realOwner()&&unlocked())startTest()};
+const owner2=ownerView;ownerView=()=>(ALLOW_TEST_MODE&&unlocked()&&realOwner()?'<div class="bar"><button data-a="test">Start Test Mode</button></div>':"")+owner2();
+const signin1=A.signin;A.signin=async()=>{await signin1();const u=F.auth.currentUser;if(u&&u.email===OWNER&&!u.emailVerified){await F.sendEmailVerification(u);toast("Check your email to verify, then sign in again");await F.signOut(F.auth)}};
+/* Back button sits at the bottom of every dialog */
+const sink=()=>{const b=$("#dlg [data-a=back]");b?.parentNode.append(b)};
+const modal1=modal;modal=(h,f)=>{modal1(h,f);sink()};
+const open2=openItem;openItem=(c,id)=>{open2(c,id);sink()};
+
+/* Scroll reveal and click ripple */
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const seenHeads=new WeakSet(),reveal=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;reveal.unobserve(e.target);if(!still)e.target.animate([{opacity:0,transform:"translateY(28px)"},{opacity:1,transform:"none"}],{duration:600,easing:"cubic-bezier(.2,.8,.2,1)"})}));
+let revealed="";const render2=render;render=function(){render2();if(revealed===view||loading)return;revealed=view;document.querySelectorAll("#app h2,#app .box,#app .tier").forEach(e=>reveal.observe(e))};
+document.addEventListener("pointerdown",e=>{const b=e.target.closest("button,.btn");if(!b||still)return;const d=document.createElement("i"),r=b.getBoundingClientRect();d.style.cssText=`position:fixed;left:${e.clientX-10}px;top:${e.clientY-10}px;width:20px;height:20px;border-radius:50%;background:#a46bff88;pointer-events:none;z-index:30`;(b.closest("dialog")||document.body).append(d);d.animate([{transform:"scale(.3)",opacity:1},{transform:"scale(4)",opacity:0}],500).onfinish=()=>d.remove()});
+
+/* Owner test sign-in, used only while Firebase is not set up. Stores a salted hash, not the password.
+   It only opens sample data in this browser. Anyone can edit client code, so this is not real security. */
+const TEST_HASH="17a482ee09da3e81ef82716274e78ebc934d89d5d5cb2e4ddda248c931e9d462";
+const fingerprint=async p=>{const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(p),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode("screenfolio-owner-test-v1"),iterations:600000},k,256);return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,"0")).join("")};
+const auth0=A.auth;A.auth=async()=>{if(config()||tab!=="in"||!ALLOW_TEST_MODE)return auth0();
+  const e=$("#err"),email=$("#em").value.trim().toLowerCase(),pw=$("#pw").value;e.textContent="Checking...";
+  if(email!==OWNER||await fingerprint(pw)!==TEST_HASH)return e.textContent="Wrong email or password.";
+  ss.set("sf_pin","1");$("#dlg").close();startTest();location.hash="dashboard"};
+view=shared?"dashboard":location.hash.slice(1)||"dashboard";
+boot();
+</script>
+</body>
+</html>
