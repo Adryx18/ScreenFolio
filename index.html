@@ -143,7 +143,7 @@ const OWNER = "jamesadrianfernandez18@gmail.com";
 const COLS = ["users","movies","comments","likes","tierLists","site"];
 const $ = s => document.querySelector(s);
 const store = { get(k,d){try{return JSON.parse(localStorage.getItem("rs_"+k))??d}catch{return d}},
-  set(k,v){try{localStorage.setItem("rs_"+k,JSON.stringify(v))}catch{toast("Browser storage is full. Download a backup.")}} };
+  set(k,v){try{localStorage.setItem("rs_"+k,JSON.stringify(v))}catch{try{localStorage.removeItem("rs_backup");localStorage.setItem("rs_"+k,JSON.stringify(v))}catch{toast("This device cannot save more test data.")}}} };
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const img = u => /^(https?:\/\/|data:image\/(jpeg|png|webp);)/i.test(u||"") ? esc(u) : "";
 const color = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#777777";
@@ -226,7 +226,7 @@ const snapshot = data => ({app:"screenfolio",at:new Date().toISOString(),...data
 let lastAuto=0;
 function backup(force){
   if(!force&&(!store.get("auto",true)||Date.now()-lastAuto<store.get("mins",0)*60000))return;
-  lastAuto=Date.now(); store.set("backup",snapshot(DB));
+  lastAuto=Date.now(); store.set("backup",{at:new Date().toISOString()});
 }
 setInterval(()=>backup(),60000);
 function download(data,file){
@@ -331,7 +331,7 @@ function movieForm(m){
   m=m||{id:uid(),userId:me.uid,rating:0,public:true,poster:""};
   let rating=m.rating, pic=m.poster;
   const field=(n,l,v,x="")=>`<label>${l}<input name="${n}" value="${esc(v)}" ${x}></label>`;
-  modal(`<h2>Movie</h2>${field("title","Title",m.title,"required maxlength=120")}${field("year","Year",m.year,"type=number min=1880 max=2100")}${field("genre","Genre",m.genre)}${field("notes","Director / notes",m.notes)}<label>Status<select name="status">${opts(["Watched","Favorite","Watchlist","Top Movie"],m.status)}</select></label>${field("date","Watch date",m.date,"type=date")}<div class="stars" id="stars"></div><label>Review<textarea name="review" rows="4" maxlength="5000">${esc(m.review)}</textarea></label><label>Poster URL<input id="purl" type="url" value="${/^http/.test(pic)?esc(pic):""}"></label><label>Or upload an image<input id="pfile" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="prev" width="100" alt="" src="${img(pic)}"><label><input type="checkbox" name="public" style="width:auto" ${m.public?"checked":""}> Share with community</label>`,
+  modal(`<h2>Movie</h2>${field("title","Title",m.title,"required maxlength=120")}${field("year","Year",m.year,"type=number min=1880 max=2100")}${field("genre","Genre",m.genre)}${field("notes","Director / notes",m.notes)}<label>Status<select name="status">${opts(["Watched","Favorite","Watchlist","Top Movie"],m.status)}</select></label>${field("date","Watch date",m.date,"type=date")}<div class="stars" id="stars"></div><label>Review<textarea name="review" rows="4" maxlength="5000">${esc(m.review)}</textarea></label><label>Poster URL<input id="purl" type="url" value="${/^http/.test(pic)?esc(pic):""}"></label><label>Or upload an image<input id="pfile" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="prev" width="100" alt="" src="${img(pic)}"><label><input type="checkbox" name="public" style="width:auto" ${m.public?"checked":""}> Public (others can see this)</label>`,
    async v=>save("movies",{...m,...v,public:!!v.public,year:v.year||"",rating,poster:pic}));
   const paint=v=>$("#stars").querySelectorAll("span").forEach((e,i)=>e.style.width=Math.max(0,Math.min(1,v-i))*100+"%");
   $("#stars").innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n} stars (left half for ${n-.5})">${ic("star")}<span>${ic("star","f")}</span></button>`).join("");paint(rating);
@@ -350,7 +350,7 @@ function openItem(c,id){
   const likes=DB.likes.filter(l=>l.target===id), own=x.userId===me?.uid||isOwner();
   const body=c==="movies"?`<div style="width:140px">${poster(x)}</div><h2>${esc(x.title)} (${esc(x.year)})</h2><p>${starRow(+x.rating||0)} ${esc(x.genre)}<br>${esc(x.notes)}</p><p style="white-space:pre-wrap">${spoil(x.review)||"No review yet."}</p>`
    :`<h2>${esc(x.name)}</h2>`+x.rows.map(r=>`<p><b style="color:${color(r.color)}">${esc(r.label)}</b>: ${r.items.map(i=>esc(DB.movies.find(m=>m.id===i)?.title)).filter(Boolean).join(", ")}</p>`).join("");
-  modal(`${body}<button type="button" data-a="who" data-id="${esc(x.userId)}">by ${esc(name(x.userId))}</button><div class="bar"><button type="button" data-a="share" data-c="${c}" data-id="${esc(id)}">Share link</button><button type="button" data-a="like" data-c="${c}" data-id="${esc(id)}">${ic("heart")} Recommend ${likes.length}</button>${c==="movies"?`<button type="button" data-a="mark" data-id="${esc(id)}">Add to my watchlist</button>`:""}${own&&c==="movies"?`<button type="button" data-a="editm" data-id="${esc(id)}">Edit</button><button type="button" data-a="del" data-c="movies" data-id="${esc(id)}">Delete</button>`:""}</div><h3>Comments</h3>${DB.comments.filter(k=>k.target===id).map(k=>`<p><b>${esc(name(k.userId))}</b> ${esc(k.text)} ${k.userId===me?.uid||isOwner()?`<button type="button" data-a="del" data-c="comments" data-id="${esc(k.id)}">${ic("x")}</button>`:""}</p>`).join("")}<input id="com" maxlength="500" placeholder="Write a comment"><button type="button" data-a="comment" data-c="${c}" data-id="${esc(id)}">Post comment</button>`);
+  modal(`${body}<button type="button" data-a="who" data-id="${esc(x.userId)}">by ${esc(name(x.userId))}</button><div class="bar"><button type="button" data-a="share" data-c="${c}" data-id="${esc(id)}">Share link</button><button type="button" data-a="like" data-c="${c}" data-id="${esc(id)}">${ic("heart")} Like ${likes.length}</button>${c==="movies"?`<button type="button" data-a="mark" data-id="${esc(id)}">Add to my watchlist</button>`:""}${own&&c==="movies"?`<button type="button" data-a="editm" data-id="${esc(id)}">Edit</button><button type="button" data-a="del" data-c="movies" data-id="${esc(id)}">Delete</button>`:""}</div><h3>Comments</h3>${DB.comments.filter(k=>k.target===id).map(k=>`<p><b>${esc(name(k.userId))}</b> ${esc(k.text)} ${k.userId===me?.uid||isOwner()?`<button type="button" data-a="del" data-c="comments" data-id="${esc(k.id)}">${ic("x")}</button>`:""}</p>`).join("")}<input id="com" maxlength="500" placeholder="Write a comment"><button type="button" data-a="comment" data-c="${c}" data-id="${esc(id)}">Post comment</button>`);
 }
 function login(){
   modal(`<h2>Sign in</h2><button type="button" class="pri" data-a="google">Continue with Google</button><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password (6+ characters)"><div class="bar"><button type="button" data-a="signin">Sign in</button><button type="button" data-a="signup">Create account</button>${ALLOW_TEST_MODE?'<button type="button" data-a="test">Test Mode (Owner Preview)</button>':""}</div>`);
@@ -499,7 +499,7 @@ $("#dlg").addEventListener("close",()=>{modals=[]});
 const modal0=modal;modal=(h,f)=>{$("#dlg").classList.remove("wide");modal0(h,f);$("#dlg form").insertAdjacentHTML("afterbegin",BACK)};
 const open0=openItem;openItem=(c,id)=>{open0(c,id);const x=DB[c].find(a=>a.id===id);if(!x)return;remember(c+id,()=>openItem(c,id));const f=$("#dlg form");
   f.querySelectorAll("p>b:first-child").forEach((b,i)=>{const k=DB.comments.filter(z=>z.target===id)[i];if(c==="movies"&&k&&!img(prof(k.userId)?.photo))b.insertAdjacentHTML("beforebegin",mono(name(k.userId),k.userId))});
-  if(c!=="movies")return;const[back,left,...rest]=f.children,right=document.createElement("div");left.className="left";left.removeAttribute("style");right.className="right";right.append(back,...rest);f.className="split";f.append(left,right);$("#dlg").classList.add("wide")};
+  if(c!=="movies")return;const left=f.querySelector(":scope>div[style]"),rest=[...f.children].filter(e=>e!==left),right=document.createElement("div");left.className="left";left.removeAttribute("style");right.className="right";right.append(...rest);f.className="split";f.append(left,right);$("#dlg").classList.add("wide")};
 A.open=d=>openItem("movies",d.id);A.seetier=d=>openItem("tierLists",d.id);
 const who0=A.who;A.who=d=>{who0(d);if(prof(d.id))remember("u"+d.id,()=>A.who(d))};
 const nav0=renderNav;renderNav=()=>{nav0();$("#nav").insertAdjacentHTML("afterbegin",BACK);const sm=$("#nav summary");if(sm&&me){const u=prof(me.uid);sm.innerHTML=img(u.photo)?`<img class="mono" alt="Account" src="${img(u.photo)}">`:mono(u.name,me.uid)}};
@@ -536,7 +536,7 @@ const render1=render;render=function(){
   if(l.length&&!hidden("hideShowcase")){const set=Array(Math.ceil(8/l.length)).fill(l).flat().map(card).join("");h.insertAdjacentHTML("afterend",`<div class="marq" aria-label="Showcase"><div>${set}${set}</div></div>`)}
 };
 let slide=0;
-setInterval(()=>{const h=$("#app .hero"),l=pool();if(!h||l.length<2||cfgS().hero||$("#dlg").open||h.matches(":hover")||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+setInterval(()=>{const h=$("#app .hero"),l=pool();if(!h||l.length<2||cfgS().hero||h.querySelector(".htr")||$("#dlg").open||h.matches(":hover")||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
   const m=l[++slide%l.length];h.style.opacity=.3;setTimeout(()=>{h.querySelector("h1").textContent=m.title;h.querySelector("p").innerHTML=`${starRow(+m.rating)} ${esc(m.year)}`;h.querySelector("img")?.remove();if(img(m.poster))h.insertAdjacentHTML("afterbegin",`<img alt="" src="${img(m.poster)}">`);const b=h.querySelector('[data-a="open"]');if(b)b.dataset.id=m.id;h.style.opacity=1},300)},5000);
 
 /* Trailer field and player */
@@ -579,7 +579,7 @@ A.test=()=>{if(ALLOW_TEST_MODE&&realOwner()&&unlocked())startTest()};
 const owner2=ownerView;ownerView=()=>(ALLOW_TEST_MODE&&unlocked()&&realOwner()?'<div class="bar"><button data-a="test">Start Test Mode</button></div>':"")+owner2();
 const signin1=A.signin;A.signin=async()=>{await signin1();const u=F.auth.currentUser;if(u&&u.email===OWNER&&!u.emailVerified){await F.sendEmailVerification(u);toast("Check your email to verify, then sign in again");await F.signOut(F.auth)}};
 /* Back button sits at the bottom of every dialog */
-const sink=()=>{const b=$("#dlg [data-a=back]");b?.parentNode.append(b)};
+const sink=()=>{const b=$("#dlg [data-a=back]");b&&[...document.querySelectorAll("#dlg .bar")].at(-1)?.append(b)};
 const modal1=modal;modal=(h,f)=>{modal1(h,f);sink()};
 const open2=openItem;openItem=(c,id)=>{open2(c,id);sink()};
 
@@ -667,9 +667,10 @@ function setup(u){
   let photo=u.photo||"",banner=u.banner||"";locked=true;$("#dlg").close();
   ob.innerHTML=`<h2>Set up your profile</h2><img class="cv" id="cvp" alt="Cover preview" ${img(banner)?`src="${img(banner)}"`:""}><img class="pf" id="pfp" alt="Photo preview" ${img(photo)?`src="${img(photo)}"`:""}>
   <label>Your name<input id="onm" maxlength="60" value="${esc(u.name)}"></label>
+  <label>Bio<textarea id="obio" maxlength="300" placeholder="Tell others what you love to watch" style="width:100%">${esc(u.bio)}</textarea></label>
   <label>Profile photo<input type="file" id="opf" accept="image/jpeg,image/png,image/webp"></label>
   <label>Cover photo<input type="file" id="ocv" accept="image/jpeg,image/png,image/webp"></label>
-  <p id="oerr" role="alert"></p><div class="bar"><button type="button" class="pri" id="osv">Save profile</button><button type="button" data-a="logout" id="oout">Sign out</button></div>`;
+  ${agreeBox()}<p id="oerr" role="alert"></p><div class="bar"><button type="button" class="pri" id="osv">Save profile</button><button type="button" data-a="logout" id="oout">Sign out</button></div>`;
   ob.showModal();
   const err=m=>$("#oerr").textContent=m;
   $("#oout").onclick=()=>{locked=false};
@@ -677,8 +678,9 @@ function setup(u){
   pick("#opf",240,"#pfp",d=>photo=d);pick("#ocv",900,"#cvp",d=>banner=d);
   $("#osv").onclick=async e=>{const name=$("#onm").value.trim();
     if(!name||!photo||!banner)return err("Add your name, a profile photo and a cover photo.");
+    if(!$("#agree").checked)return err("Please accept the Terms and Data Privacy Notice.");
     e.target.disabled=true;err("Saving...");
-    try{await save("users",{...prof(me.uid),name,photo,banner,onboarded:true});render();tour()}
+    try{await save("users",{...prof(me.uid),name,photo,banner,bio:$("#obio").value.trim(),onboarded:true});render();tour()}
     catch(x){e.target.disabled=false;err("Could not save: "+(x.code||x.message))}};
 }
 const render3=render;render=function(){render3();
@@ -689,6 +691,85 @@ const render3=render;render=function(){render3();
 const profile1=profileView;profileView=()=>profile1()+(me?'<div class="bar"><button data-a="tour">Take the tour</button><button data-a="logout">Sign out</button></div>':"");
 /* Keep the account menu open while the page refreshes */
 const nav2=renderNav;renderNav=()=>{const open=$("#nav details")?.open;nav2();const d=$("#nav details");if(d&&open)d.open=true};
+
+
+/* ===== Revision 1 ===== */
+document.head.insertAdjacentHTML("beforeend",`<style>
+html:has(dialog[open]){overflow:hidden}
+#dlg.wide[open]{overflow:hidden;max-height:92dvh}#dlg.wide form{margin:0}.split{height:min(760px,90dvh)}
+.split .left .poster{object-fit:contain;box-shadow:none}
+dialog [data-a=back]{position:static;display:inline-block;margin:0}
+.marq{padding:14px 0}.marq .pc{display:block;width:auto;animation:none}.row{padding:16px 6px}
+.sp{display:none}.links{margin:0 auto;justify-content:center}
+.menu div{width:210px}.menu div>*{display:flex;justify-content:center;align-items:center;width:100%;text-align:center}
+.hero .htr{position:absolute;right:0;top:0;width:60%;height:100%;z-index:-2;object-fit:cover;border:0;border-radius:0;pointer-events:none;aspect-ratio:auto}
+#mute{position:absolute;right:16px;bottom:16px}
+#dlg details{margin:8px 0}#dlg summary{cursor:pointer;font-weight:700}
+@media(min-width:601px) and (max-width:1100px){#nav .links{order:9;width:100%}#nav .brand{margin-right:auto}}
+@media(max-width:600px){#nav{gap:6px;padding:10px 12px;flex-wrap:nowrap}#nav .brand{margin-right:auto;letter-spacing:.15em;font-size:12px}#nav small{font-size:0}#nav>button,#nav summary{min-width:40px;min-height:40px;padding:6px}
+#nav .links{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}.links a{min-width:0;text-align:center}.hero .htr{width:100%;opacity:.45}#nav>[data-a=back]{display:none}}
+</style>`);
+let agreed=false,muted=true;
+function agreeBox(){return `<p><button type="button" data-a="terms">Read the Terms and Data Privacy Notice</button></p><label><input type="checkbox" id="agree" style="width:auto" ${agreed?"checked":""}> I agree to the Terms and consent to the processing of my data</label>`}
+const info=(title,list)=>{modal(`<h2>${title}</h2>${list.map(([h,p],i)=>`<details ${i?"":"open"}><summary>${h}</summary><p>${p}</p></details>`).join("")}`)};
+const TERMS=[["What we collect","Your email address, display name, and anything you choose to add: bio, photos, movies, reviews, comments, likes and tier lists."],
+["Why we collect it","Only to create your account, sign you in and run Screenfolio. We do not sell your data or use it for advertising."],
+["Your password and email","Sign-in is handled by Google Firebase Authentication. Screenfolio never sees your Google password and does not keep your password in its database. The site administrator can see account email addresses in order to manage accounts. No online service can promise absolute security, but access is restricted by sign-in and database rules."],
+["Who can see your content","Items marked public can be viewed, liked, shared and copied by others. Private items are visible to you and the administrator. Copies others already made stay with them."],
+["Your rights","Under the Data Privacy Act of 2012 (Republic Act No. 10173) you may ask to access, correct or erase your data, object to processing, and file a complaint with the National Privacy Commission. Contact jamesadrianfernandez18@gmail.com."],
+["Acceptable use","Upload only content you are allowed to share. Be respectful. The administrator may remove content or accounts that break these terms."]];
+A.terms=()=>{ if($("#ob").open){const w=window.open("","_blank");w?.document.write("<meta name=viewport content='width=device-width'><h1>Terms and Data Privacy Notice</h1>"+TERMS.map(([h,p])=>`<h3>${h}</h3><p>${p}</p>`).join(""))}else info("Terms and Data Privacy Notice",TERMS)};
+const login2=login;login=()=>{login2();if(tab==="up")$("#go")?.insertAdjacentHTML("beforebegin",agreeBox())};A.login=login;
+const signup2=A.signup;A.signup=async()=>{if(!$("#agree")?.checked)throw Error("Please accept the Terms and Data Privacy Notice first.");agreed=true;await signup2()};
+const google2=A.google;A.google=()=>{if(tab==="up"){if(!$("#agree")?.checked)return say({message:"Please accept the Terms and Data Privacy Notice first."});agreed=true}return google2()};
+A.help=()=>info("Guide and help",[["Getting started","Create an account or sign in with Google, then finish your profile with a name, photo, cover and short bio. Guests can browse public content without an account."],
+["Adding movies","Open My Movies and choose Add movie. Enter the title and details, tap the stars to rate, write a review, and add a poster. A YouTube, Vimeo or .mp4 trailer link is optional. Without one, the poster is shown."],
+["Public and private","Each movie has its own setting. Open your movie and use Make public or Make private. Public movies appear in Community."],
+["Using other people’s movies","Open a public movie to like it, share its link, comment, save a copy to My Movies, or add it to one of your tier lists. The poster and trailer come with it."],
+["Tier lists","Create a list, then drag posters into rows. On phones and tablets, tap a poster and then tap a row. Turn on Public to share the list."],
+["Your profile","Tap your picture at the top and choose Customize profile to change your bio, photos, colors and privacy."],
+["Troubleshooting","If something does not load, check your connection and tap Retry Sync. If Google sign-in fails inside Messenger or another app, open the site in Chrome or Safari."]]);
+A.news=()=>{const S=cfgS();modal(`<h2>What’s new</h2><p style="white-space:pre-wrap">${esc(S.news||"No updates yet.")}</p>`)};
+const nav3=renderNav;renderNav=()=>{nav3();$('#nav .links [href="#profile"]')?.remove();$('#nav .links [href="#owner"]')?.remove();
+  if(view==="dashboard")$("#nav>[data-a=back]")?.remove();
+  const d=$("#nav details>div");
+  if(d)d.innerHTML=`<a class="btn" href="#profile">My profile</a><button data-a="profile">Customize profile</button><button data-a="help">Guide and help</button><button data-a="news">What’s new</button>${isOwner()?'<a class="btn" href="#owner">Owner panel</a>':""}<button data-a="logout">Sign out</button>`;
+  else $("#nav").insertAdjacentHTML("beforeend",'<button data-a="help" aria-label="Guide and help">?</button>')};
+document.addEventListener("click",e=>{if(e.target.closest(".menu>div>*"))e.target.closest("details").open=false});
+const own=id=>{const m=DB.movies.find(x=>x.id===id);return m};
+A.copy=async d=>{if(!me)return login();const m=own(d.id);if(mine("movies").some(x=>x.copiedFrom===m.id))return toast("Already in My Movies");
+  await save("movies",{...m,id:uid(),userId:me.uid,copiedFrom:m.id,status:"Watched",date:"",public:false,notes:`${m.notes||""} (Review copied from ${name(m.userId)})`.trim()});toast("Saved to My Movies as private")};
+A.vis=async d=>{const m=own(d.id);await save("movies",{...m,public:!m.public});openItem("movies",m.id)};
+A.totier=d=>{if(!me)return login();const l=mine("tierLists");if(!l.length)return toast("Create a tier list first");
+  modal(`<h2>Add to tier list</h2>${l.map(t=>`<p><b>${esc(t.name)}</b><br>${t.rows.map((r,i)=>`<button type="button" data-a="putt" data-t="${esc(t.id)}" data-i="${i}" data-id="${esc(d.id)}">${esc(r.label)}</button>`).join(" ")}</p>`).join("")}`)};
+A.putt=async d=>{const t=structuredClone(DB.tierLists.find(x=>x.id===d.t));t.rows.forEach(r=>r.items=r.items.filter(x=>x!==d.id));t.rows[d.i].items.push(d.id);await save("tierLists",t);$("#dlg").close();toast("Added to tier list")};
+const open3=openItem;openItem=(c,id)=>{open3(c,id);if(c!=="movies")return;const m=own(id),bar=$("#dlg .bar");if(!m||!bar)return;
+  bar.insertAdjacentHTML("beforeend",(m.userId===me?.uid?`<button type="button" data-a="vis" data-id="${esc(id)}">${m.public?"Make private":"Make public"}</button>`:`<button type="button" data-a="copy" data-id="${esc(id)}">Save to My Movies</button>`)+`<button type="button" data-a="totier" data-id="${esc(id)}">Add to tier list</button>`)};
+A.open=d=>openItem("movies",d.id);
+const tsrc=u=>{if(!/^https:\/\//i.test(u||""))return "";const y=u.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/),v=u.match(/vimeo\.com\/(\d+)/);
+  return y?`<iframe class="htr" title="Trailer" allow="autoplay" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/${y[1]}?autoplay=1&mute=1&loop=1&playlist=${y[1]}&controls=0&playsinline=1&enablejsapi=1"></iframe>`:v?`<iframe class="htr" title="Trailer" allow="autoplay" src="https://player.vimeo.com/video/${v[1]}?autoplay=1&muted=1&loop=1&controls=0"></iframe>`:/\.(mp4|webm)(\?|$)/i.test(u)?`<video class="htr" autoplay muted loop playsinline src="${esc(u)}"></video>`:""};
+const sound=()=>{const t=$(".htr"),b=$("#mute");if(!t)return;if(t.tagName==="VIDEO")t.muted=muted;else{t.contentWindow.postMessage(JSON.stringify({event:"command",func:muted?"mute":"unMute",args:""}),"*");t.contentWindow.postMessage({method:"setMuted",value:muted},"*")}b.textContent=muted?"Unmute trailer":"Mute trailer"};
+A.mute=()=>{muted=!muted;sound()};
+A.play0=A.play;A.play=d=>{muted=true;sound();A.play0(d)};
+const render4=render;render=function(){render4();const S=cfgS(),h=$("#app .hero");
+  if(h&&!hidden("hideTrailers")){const list=DB.movies.filter(m=>m.public&&tsrc(m.trailer)),btn=h.querySelector('[data-a="open"]');
+    let m=own(btn?.dataset.id);if(!S.hero&&!tsrc(m?.trailer))m=list[0]||m;
+    const t=tsrc(m?.trailer);
+    if(list.length)$("#app main")?.insertAdjacentHTML("afterbegin",shelf("Trailers",list));
+    if(t&&!still){muted=true;h.querySelector(":scope>img")?.remove();h.querySelector("h1").textContent=m.title;h.querySelector("p").innerHTML=`${starRow(+m.rating)} ${esc(m.year)}`;if(btn)btn.dataset.id=m.id;
+      h.insertAdjacentHTML("afterbegin",t);h.insertAdjacentHTML("beforeend",'<button id="mute" data-a="mute">Unmute trailer</button>')}}
+  if(S.newsId&&store.get("seen")!==S.newsId&&!$("#dlg").open&&!$("#ob").open&&!loading){store.set("seen",S.newsId);A.news()}};
+const profile2=profileView;profileView=()=>(me?'<div class="bar"><button class="pri" data-a="profile">Customize profile</button><button data-a="help">Guide and help</button></div>':"")+profile2();
+const owner3=ownerView;ownerView=()=>(unlocked()?`<div class="box"><h3>Post an update pop-up</h3><textarea id="newstext" rows="4" maxlength="1500" style="width:100%" placeholder="What has been added or fixed?">${esc(cfgS().news)}</textarea><div class="bar"><button class="pri" data-a="postnews">Publish update</button>${test?"":'<button data-a="preview">Preview as guest</button>'}</div></div>`:"")+owner3();
+A.postnews=async()=>{if(!isOwner())return;const news=$("#newstext").value.trim();await save("site",{...cfgS(),userId:me.uid,news,newsId:news?Date.now():0});toast("Update published")};
+A.preview=()=>{me=null;view="dashboard";location.hash=view;$("#banner").innerHTML='Guest preview <button data-a="exit">Exit preview</button>';$("#banner").hidden=false;render()};
+TOUR.splice(0,TOUR.length,
+["Welcome to Screenfolio","Your account is ready. Screenfolio is a place to record the films you watch, publish reviews, rank favorites and discover what others recommend."],
+["Dashboard","Your home page presents a featured title, available trailers and your shelves. Trailers start muted, and you can turn sound on at any time."],
+["My Movies","Maintain your film library with ratings, reviews, watch dates, posters and optional trailers. You decide whether each entry is public or private."],
+["Tier Lists","Organize films into ranked rows, including public titles from other members. Save, share or download the finished list."],
+["Community","Explore public reviews, like and comment, share links, and save a copy of any entry to your own library."],
+["Profile and support","Select your picture to customize your profile and biography, or to open Guide and help. Screenfolio was created by Adrian Fernandez."]);
 
 view=shared?"dashboard":location.hash.slice(1)||"dashboard";
 boot();
