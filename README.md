@@ -1,2 +1,2 @@
-# AnitzRent
-Rent website
+# Screenfolio
+Screenfolio is a sleek, glassmorphic movie tracking, 5-star review, and customizable tier-list web app designed with smooth Light and Dark modes, cinematic opening animations, and full phone, tablet, and desktop responsiveness. Visitors can explore public shelves as guests or create a personalized account with custom avatars, banners, accent colors, and privacy controls to showcase their Top Movies, Favorites, and Watch History. Users can upload movie posters, write spoiler-protected reviews inside a split-pane cinema view, drag and drop titles into fully customizable tier lists, and engage with the community through likes, comments, watchlists, and a movie night picker—all backed by Firebase cloud sync, live status indicators, JSON backups, a detailed Help & FAQ guide, and PIN-protected owner controls.
