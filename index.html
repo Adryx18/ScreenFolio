@@ -100,29 +100,93 @@ button,.btn{transition:transform .25s cubic-bezier(.3,1.8,.5,1),filter .2s}butto
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
-    function owner() { return signedIn() && request.auth.token.email == 'jamesadrianfernandez18@gmail.com'
-      && request.auth.token.email_verified == true; }
-    function creating() { return signedIn() && request.resource.data.userId == request.auth.uid; }
+    function owner() { return signedIn()
+      && request.auth.token.get('email', '') == 'jamesadrianfernandez18@gmail.com'
+      && request.auth.token.get('email_verified', false) == true; }
     function mine() { return signedIn() && resource.data.userId == request.auth.uid; }
+    function creating() { return signedIn() && request.resource.data.userId == request.auth.uid; }
+    function keeps() { return mine() && request.resource.data.userId == resource.data.userId; }
     function on(f) { let p = /databases/$(db)/documents/site/config;
       return !exists(p) || get(p).data.get(f, false) != true; }
-    function allowed(col) { return on('maintenance')
-      && (col != 'movies' || on('noUploads')) && (col != 'comments' || on('noComments')) && (col != 'users' || on('noSignup'))
-      && (col != 'tierLists' || request.resource.data.public != true || on('noShare')); }
-    function keeps() { return mine() && request.resource.data.userId == resource.data.userId; }
-    function idOk(col, id) {
-      return (!(col in ['users','health']) || id == request.auth.uid)
-        && (col != 'likes' || id == request.auth.uid + '_' + request.resource.data.target); }
+    function hasProfile() {
+      return exists(/databases/$(db)/documents/users/$(request.auth.uid)); }
+    function str(d, f, max) {
+      return d.get(f, '') is string && d.get(f, '').size() <= max; }
+    function flag(d, f) { return d.get(f, false) is bool; }
+
+    function validUser(d) {
+      return d.keys().hasOnly(['id','userId','name','bio','photo','banner','public','onboarded',
+          'handle','genre','place','accent','spot','sort','density','hide','hideWatch','top'])
+        && str(d,'name',100) && str(d,'bio',300) && str(d,'handle',20)
+        && str(d,'genre',100) && str(d,'place',100) && str(d,'accent',7)
+        && str(d,'spot',100) && str(d,'sort',10) && str(d,'density',15)
+        && str(d,'photo',200000) && str(d,'banner',600000)
+        && flag(d,'public') && flag(d,'onboarded') && flag(d,'hideWatch')
+        && d.get('hide', []) is list && d.get('hide', []).size() <= 10
+        && d.get('top', []) is list && d.get('top', []).size() <= 5; }
+    function validMovie(d) {
+      return d.keys().hasOnly(['id','userId','title','year','genre','notes','status','date',
+          'rating','review','poster','trailer','public','copiedFrom','description','link'])
+        && str(d,'title',120) && d.get('title','').size() > 0
+        && str(d,'genre',100) && str(d,'notes',2000) && str(d,'status',20)
+        && str(d,'date',10) && str(d,'review',6000) && str(d,'poster',700000)
+        && str(d,'trailer',500) && str(d,'copiedFrom',100) && flag(d,'public')
+        && str(d,'description',2000) && str(d,'link',500)
+        && (d.get('year','') is string || d.get('year','') is number)
+        && d.get('rating',0) is number
+        && d.get('rating',0) >= 0 && d.get('rating',0) <= 5; }
+    function validTier(d) {
+      return d.keys().hasOnly(['id','userId','name','public','rows'])
+        && str(d,'name',100) && flag(d,'public')
+        && d.rows is list && d.rows.size() <= 30; }
+    function validComment(d) {
+      return d.keys().hasOnly(['id','userId','target','text'])
+        && str(d,'target',100) && str(d,'text',500) && d.text.size() > 0; }
+
+    match /users/{id} {
+      allow create: if creating() && id == request.auth.uid && request.resource.data.id == id
+        && validUser(request.resource.data) && on('maintenance') && on('noSignup');
+      allow update: if keeps() && request.resource.data.id == id
+        && validUser(request.resource.data) && on('maintenance');
+    }
+    match /movies/{id} {
+      allow create: if creating() && request.resource.data.id == id
+        && validMovie(request.resource.data) && on('maintenance') && on('noUploads');
+      allow update: if keeps() && request.resource.data.id == id
+        && validMovie(request.resource.data) && on('maintenance');
+    }
+    match /tierLists/{id} {
+      allow create: if creating() && hasProfile() && request.resource.data.id == id
+        && validTier(request.resource.data) && on('maintenance')
+        && (request.resource.data.public != true || on('noShare'));
+      allow update: if keeps() && request.resource.data.id == id
+        && validTier(request.resource.data) && on('maintenance')
+        && (request.resource.data.public != true || on('noShare'));
+    }
+    match /comments/{id} {
+      allow create: if creating() && hasProfile() && request.resource.data.id == id
+        && validComment(request.resource.data) && on('maintenance') && on('noComments');
+    }
+    match /likes/{id} {
+      allow create: if creating() && hasProfile() && request.resource.data.id == id
+        && request.resource.data.keys().hasOnly(['id','userId','target'])
+        && id == request.auth.uid + '_' + request.resource.data.target
+        && on('maintenance');
+    }
+    match /health/{id} {
+      allow read: if signedIn() && id == request.auth.uid;
+      allow create, update: if creating() && id == request.auth.uid
+        && request.resource.data.keys().hasOnly(['userId','at'])
+        && request.resource.data.at is number;
+    }
     match /{col}/{id} {
       allow get: if resource == null && signedIn();
-      allow read: if owner() || (col in ['comments','likes','site'])
+      allow read: if owner() || col in ['comments','likes','site']
         || (col in ['users','movies','tierLists'] && (resource.data.public == true || mine()));
-      allow create: if owner() || (col in ['users','movies','comments','likes','tierLists','health'] && creating() && idOk(col, id) && allowed(col));
-      allow update: if owner() || (col in ['users','movies','comments','likes','tierLists','health'] && keeps()
-        && on('maintenance') && (col != 'tierLists' || request.resource.data.public != true || on('noShare')));
-      allow delete: if owner() || mine();
+      allow create, update: if owner();
+      allow delete: if owner()
+        || (col in ['users','movies','comments','likes','tierLists','health'] && mine());
     }
-    match /health/{id} { allow read: if signedIn() && request.auth.uid == id; }
   }
 }</script>
 
@@ -174,7 +238,7 @@ async function boot(){
     F={...U,...S,auth:U.getAuth(app),db:S.getFirestore(app)};
     F.onAuthStateChanged(F.auth,async u=>{
       if(test)return;
-      me=u&&{uid:u.uid,email:u.email,verified:u.emailVerified,name:u.displayName||u.email.split("@")[0],photo:u.photoURL||""};
+      me=u&&{uid:u.uid,email:u.email,verified:u.emailVerified,anon:u.isAnonymous,name:u.displayName||(u.email||"Guest").split("@")[0],photo:u.photoURL||""};
       listen();
       if(me) try{ const r=F.doc(F.db,"users",me.uid);
         if(!(await F.getDoc(r)).exists()) await F.setDoc(r,{id:me.uid,userId:me.uid,name:me.name,bio:"",photo:me.photo,public:true});
@@ -685,7 +749,7 @@ const render3=render;render=function(){render3();
   if(!me){setupFor="";locked=false;if(ob.open)ob.close();return}
   if(test)return;
   const u=DB.users.find(x=>x.userId===me.uid);
-  if(u&&!u.onboarded&&setupFor!==me.uid&&!cfgS().maintenance){setupFor=me.uid;setup(u)}};
+  if(u&&!me.anon&&!u.onboarded&&setupFor!==me.uid&&!cfgS().maintenance){setupFor=me.uid;setup(u)}};
 const profile1=profileView;profileView=()=>profile1()+(me?'<div class="bar"><button data-a="tour">Take the tour</button><button data-a="logout">Sign out</button></div>':"");
 /* Keep the account menu open while the page refreshes */
 const nav2=renderNav;renderNav=()=>{const open=$("#nav details")?.open;nav2();const d=$("#nav details");if(d&&open)d.open=true};
@@ -931,6 +995,14 @@ blockquote{margin:14px 0;font:italic clamp(16px,2vw,21px)/1.6 Georgia,serif;max-
 .rank b{font:800 30px Montserrat;color:var(--acc);width:42px;text-align:center}.rank .poster{width:48px;flex:none;font-size:7px}.rank span{min-width:0;overflow-wrap:anywhere;font-weight:700}.rank small{display:block;font-weight:400;color:var(--mute)}
 @media(max-width:600px){#car{grid-template-columns:1fr 1fr}#car .stage{grid-column:1/-1;grid-row:1}#car .nv{width:100%}#car .count{grid-column:1/-1}#car article{grid-template-columns:1fr;gap:12px;padding:16px;text-align:center}#car .cp{width:60%;margin:auto}}
 </style>`);
+
+
+/* ===== Guests can add movies (anonymous sign-in) ===== */
+const form2=movieForm;movieForm=m=>{if(me||!F)return form2(m);
+  modal(`<h2>Add movies as a guest</h2><p>No account needed. Your guest movies stay linked to this browser. If you sign out or clear browser data, you lose access to them.</p><p><button type="button" data-a="terms">Read the Terms and Data Privacy Notice</button></p><p id="err" role="alert"></p><button type="button" class="pri" data-a="guestadd">I agree, continue as guest</button> <button type="button" data-a="login">Sign in instead</button>`)};
+A.guestadd=async()=>{try{const{user}=await F.signInAnonymously(F.auth);me||={uid:user.uid,anon:true,name:"Guest",photo:""};$("#dlg").close();movieForm()}
+  catch(x){say({message:x.code==="auth/admin-restricted-operation"||x.code==="auth/operation-not-allowed"?"Guest mode is not turned on yet. Please sign in instead.":x.code||x.message})}};
+const out2=A.logout;A.logout=()=>{if(me?.anon&&!confirm("Sign out of guest mode? You will lose access to your guest movies."))return;return out2()};
 
 view=shared?"dashboard":location.hash.slice(1)||"dashboard";
 boot();
